@@ -1,0 +1,928 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>五行 · 弹幕试炼</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080b16;color:#e9f2ff;font-family:Inter,"Microsoft YaHei",sans-serif}
+body{display:block;background:#080b16}
+#wrap{position:fixed;inset:0;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;aspect-ratio:auto;background:#090e1d;overflow:hidden;box-shadow:none}
+canvas{width:100%;height:100%;display:block;object-fit:contain;object-position:center;background:transparent}
+.hud{position:absolute;inset:0;pointer-events:none;padding:20px 22px}
+.top{display:flex;justify-content:space-between;align-items:flex-start;font-size:12px;letter-spacing:2px;color:#9db0d4}
+.brand{font-size:18px;font-weight:800;letter-spacing:5px;color:#f4f7ff}.sub{font-size:10px;letter-spacing:2px;color:#7284a8;margin-top:4px}
+.hpbox{position:absolute;right:18px;bottom:58px;width:126px}.barlabel{display:flex;justify-content:space-between;font-size:10px;letter-spacing:2px;color:#b7c7e8;margin-bottom:7px}.bar{height:4px;background:#27314a;border-radius:9px;overflow:hidden}.fill{height:100%;width:100%;background:linear-gradient(90deg,#67e8d1,#8b9bff);box-shadow:0 0 12px #76dfff}
+.qbox{position:absolute;right:18px;bottom:91px;width:126px}.qbox .bar{height:6px}.qfill{height:100%;width:0;background:linear-gradient(90deg,#f6c85c,#a879ff,#72e5df);box-shadow:0 0 12px #b88cff}.skillhud{position:absolute;left:22px;bottom:48px;display:flex;gap:9px;color:#b9c8e6;font-size:10px;letter-spacing:1px}.skillkey{padding:6px 8px;border:1px solid #6f7fa855;background:#101a30cc;box-shadow:inset 0 0 12px #8aaaff12}.skillkey.ready{border-color:#7de8db;color:#aafff0;box-shadow:0 0 12px #64e8db33}.bossbox{display:none}.bossfill{height:6px;width:100%;background:linear-gradient(90deg,#ff638d,#bd7bff);box-shadow:0 0 12px #ff638d}
+.bottom{position:absolute;bottom:18px;left:22px;right:160px;display:flex;justify-content:space-between;align-items:end;color:#8395b9;font-size:10px;letter-spacing:1.5px}
+.overlay{position:absolute;inset:0;display:block;background:radial-gradient(ellipse at 50% 48%,rgba(33,58,91,.35),transparent 48%),linear-gradient(145deg,rgba(5,9,22,.96),rgba(9,15,34,.94));text-align:center;pointer-events:auto;overflow:hidden}
+#start:before{content:"";position:absolute;inset:0;pointer-events:none;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(120,190,255,.025) 4px),linear-gradient(90deg,transparent 49.8%,rgba(100,180,255,.07) 50%,transparent 50.2%);mask-image:linear-gradient(transparent,#000 18%,#000 85%,transparent)}
+#start:after{content:"";position:absolute;inset:18px;border:1px solid rgba(111,172,225,.16);pointer-events:none;clip-path:polygon(0 0,22% 0,22% 1px,78% 1px,78% 0,100% 0,100% 22%,calc(100% - 1px) 22%,calc(100% - 1px) 78%,100% 78%,100% 100%,78% 100%,78% calc(100% - 1px),22% calc(100% - 1px),22% 100%,0 100%,0 78%,1px 78%,1px 22%,0 22%)}
+.cover-title{position:absolute;top:9%;left:0;right:0;z-index:2;font-size:clamp(25px,6vw,42px);font-weight:900;letter-spacing:10px;color:#e9f6ff;text-shadow:0 0 12px #6acfff,0 0 36px #526dff88}
+.cover-sub{margin-top:10px;font-size:9px;letter-spacing:4px;color:#7398bd}
+.hero-core{position:absolute;left:50%;top:47%;width:clamp(112px,27vw,174px);aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle at 35% 28%,#fff 0 2%,#dceaff 7%,transparent 27%),conic-gradient(from -90deg,#ff5d69 0 20%,#f4bd55 20% 40%,#e8e9f0 40% 60%,#61d5a5 60% 80%,#62a9ff 80% 100%);box-shadow:0 0 22px #76dfff99,0 0 75px #617cff66,inset 0 0 22px #fff8;border:3px solid rgba(224,245,255,.8);z-index:1;animation:corefloat 4s ease-in-out infinite}
+.hero-core:before,.hero-core:after{content:"";position:absolute;border:1px solid rgba(133,213,255,.55);border-radius:50%;inset:-18px -32px;transform:rotate(-24deg)}
+.hero-core:after{inset:-34px -15px;transform:rotate(52deg);border-color:rgba(166,143,255,.42)}
+.core-glint{position:absolute;inset:12%;border-radius:50%;background:radial-gradient(ellipse at 32% 25%,#fff9,transparent 30%);pointer-events:none}
+.cover-mark{position:absolute;top:23%;left:0;right:0;color:#7895b9;font-size:9px;letter-spacing:4px}
+.cover-footer{position:absolute;left:7%;bottom:7%;color:#607a9e;font-size:9px;letter-spacing:2px;text-align:left;line-height:2}
+.boss-launch{position:absolute;right:5%;bottom:6%;z-index:3;width:clamp(190px,44%,260px);min-height:132px;padding:16px 18px;text-align:left;border:1px solid rgba(115,221,255,.55);color:#eafaff;background:linear-gradient(135deg,rgba(22,51,76,.82),rgba(22,24,61,.92));box-shadow:0 0 22px rgba(47,171,221,.16),inset 0 0 24px rgba(88,162,255,.1);cursor:pointer;overflow:hidden;backdrop-filter:blur(5px);transition:transform .24s ease,filter .24s ease,box-shadow .24s ease,border-color .24s ease}
+.boss-launch:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 3px,rgba(160,230,255,.12) 4px),linear-gradient(110deg,transparent 20%,rgba(120,230,255,.15),transparent 65%);opacity:.4;pointer-events:none}
+.boss-launch:after{content:"";position:absolute;left:0;top:0;width:24px;height:2px;background:#8df6ff;box-shadow:0 0 12px #8df6ff}
+.boss-launch:hover{animation:crt-hover .42s steps(2,end) both;transform:scale(1.055);filter:blur(0) contrast(1.12) brightness(1.16);border-color:#b4f8ff;box-shadow:0 0 34px rgba(73,214,255,.4),inset 0 0 30px rgba(88,162,255,.2)}
+.boss-launch:focus-visible{outline:2px solid #9ff7ff;outline-offset:4px}
+.launch-kicker{display:block;font-size:9px;letter-spacing:3px;color:#80b8d8;margin-bottom:9px}
+.launch-name{display:block;font-size:25px;font-weight:900;letter-spacing:5px;text-shadow:0 0 12px #6beaff88}
+.launch-meta{display:flex;justify-content:space-between;align-items:center;margin-top:10px;padding-top:8px;border-top:1px solid #6eb7d955;font-size:8px;letter-spacing:2px;color:#8db4d3}
+.launch-arrow{font-size:16px;color:#9ff7ff}
+
+.resource-bar{position:absolute;right:5%;top:4.5%;z-index:4;display:flex;gap:9px;align-items:center}
+.resource-chip{display:flex;align-items:center;gap:7px;padding:8px 11px;border:1px solid rgba(145,166,220,.38);background:linear-gradient(120deg,rgba(15,26,51,.88),rgba(25,23,58,.9));box-shadow:0 0 18px #7898ff20,inset 0 0 16px #8aaaff12;backdrop-filter:blur(6px);font-size:12px;letter-spacing:1px;color:#e8edff;min-width:82px;justify-content:center}
+.resource-icon{font-size:17px;filter:drop-shadow(0 0 7px currentColor)}.star-icon{color:#ffd66b}.coin-icon{color:#73e4d0}.resource-value{font-variant-numeric:tabular-nums;font-weight:800}
+.draw-launch{position:absolute;right:3%;bottom:calc(4% + 146px);z-index:3;width:clamp(210px,44%,300px);min-height:68px;padding:12px 16px;text-align:left;border:2px solid rgba(184,145,255,.55);color:#d8d0e8;background:linear-gradient(125deg,rgba(31,38,63,.94),rgba(42,32,72,.97) 58%,rgba(57,35,83,.94));box-shadow:0 0 26px rgba(157,125,255,.16),inset 0 0 32px rgba(151,130,255,.08);cursor:not-allowed;overflow:hidden;opacity:.72;filter:saturate(.72)}
+.draw-launch:before{content:"";position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(193,170,255,.12) 3px),linear-gradient(110deg,transparent 12%,rgba(185,160,255,.16),transparent 70%);opacity:.65;pointer-events:none}
+.draw-launch:after{content:"LOCKED";position:absolute;right:18px;top:14px;font-size:8px;letter-spacing:3px;color:#c2a9ed;border:1px solid #b99ce655;padding:5px 7px}
+.draw-launch .launch-name{font-size:19px;color:#d9c9ff;text-shadow:0 0 12px #ad8aff66}.draw-launch .launch-kicker{color:#a998c9}
+.daily-buff{position:absolute;right:5%;top:calc(4.5% + 42px);z-index:4;font-size:8px;letter-spacing:1.5px;color:#9ba9ce;text-align:right;text-shadow:0 0 8px #879bff55}
+@media(max-width:600px){.resource-bar{right:4%;top:3%;gap:5px}.resource-chip{padding:6px 8px;min-width:68px;font-size:10px}.resource-icon{font-size:14px}.daily-buff{right:4%;top:calc(3% + 36px);font-size:7px}.draw-launch{width:48%;min-height:64px;right:5%;bottom:calc(4% + 104px);padding:10px 12px}.draw-launch .launch-name{font-size:17px}.event-launch{width:48%;right:5%;bottom:calc(4% + 174px);min-height:42px;padding:8px 10px;font-size:11px}}
+@keyframes corefloat{0%,100%{margin-top:0}50%{margin-top:-10px}}
+@keyframes crt-hover{0%{filter:blur(2.8px) contrast(1.8) saturate(1.8);transform:scale(1.015) skewX(-1deg);text-shadow:3px 0 #ff4b91,-3px 0 #36eaff}35%{filter:blur(1.5px) contrast(1.5);transform:scale(1.045) skewX(1deg)}70%{filter:blur(.5px) contrast(1.25);transform:scale(1.055)}100%{filter:blur(0) contrast(1.12);transform:scale(1.055)}}
+.boss-select{position:absolute;inset:0;display:none;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at 50% 45%,rgba(71,47,120,.34),transparent 58%),linear-gradient(145deg,rgba(5,8,22,.97),rgba(12,12,34,.97));text-align:center;pointer-events:auto;z-index:5}
+.boss-select.active{display:flex}
+.boss-select:before{content:"";position:absolute;inset:18px;border:1px solid rgba(164,125,255,.22);pointer-events:none}
+.boss-select-inner{width:min(88%,430px);position:relative}
+.boss-select-title{font-size:clamp(25px,6vw,38px);font-weight:900;letter-spacing:8px;color:#f0eaff;text-shadow:0 0 18px #a879ff88}
+.boss-select-sub{margin:10px 0 30px;font-size:9px;letter-spacing:3px;color:#9a8abd}
+.boss-row{display:flex;align-items:center;gap:15px;width:100%;padding:17px 18px;text-align:left;border:1px solid #a879ff;background:linear-gradient(100deg,rgba(93,55,145,.48),rgba(35,28,67,.88));box-shadow:0 0 25px #925cff30,inset 0 0 24px #986bff18;cursor:pointer;transition:.2s}
+.boss-row:hover{transform:translateY(-2px);border-color:#d5baff;box-shadow:0 0 34px #a879ff66}
+.boss-index{display:grid;place-items:center;width:42px;height:42px;flex:none;border:1px solid #b78cff;border-radius:10px;color:#d9c2ff;font-size:13px;font-weight:900;background:#7c4bc533}
+.boss-row-copy{flex:1}.boss-row-name{font-size:17px;font-weight:900;letter-spacing:3px;color:#f1eaff}.boss-row-meta{margin-top:6px;font-size:8px;letter-spacing:2px;color:#b19bd8}
+.boss-tag{font-size:9px;letter-spacing:2px;color:#d8c0ff;border:1px solid #a879ff;padding:6px 8px;background:#8b5bd522}
+.boss-back{margin-top:25px;border-color:#756b9d;background:rgba(39,36,65,.7);padding:10px 28px}
+.panel{width:80%;padding:30px 22px;border:1px solid #4c638d66;background:#111a2dcc;backdrop-filter:blur(12px);box-shadow:0 20px 70px #0008}
+h1{font-size:34px;letter-spacing:10px;margin:0 0 8px}.desc{font-size:12px;line-height:2;color:#9eb0d2;letter-spacing:1px}
+button{margin-top:24px;border:1px solid #8de7e0;background:linear-gradient(110deg,#285a69,#343e78);color:white;padding:12px 35px;font-weight:700;letter-spacing:4px;cursor:pointer}
+.hidden{display:none}.hint{margin-top:14px;font-size:10px;color:#7284a8;line-height:1.9}
+.boss-select{display:none;align-items:center;justify-content:center;flex-direction:column;padding:12% 8%;text-align:left;background:radial-gradient(ellipse at 50% 42%,rgba(73,46,130,.32),transparent 55%),linear-gradient(145deg,rgba(5,8,22,.98),rgba(13,12,34,.98))}
+.boss-select.active{display:flex}
+.select-kicker{width:100%;font-size:9px;letter-spacing:4px;color:#9b83d8;margin-bottom:14px}
+.select-title{width:100%;font-size:clamp(25px,6vw,38px);font-weight:900;letter-spacing:7px;color:#f1eaff;text-shadow:0 0 18px #9b70ff77}
+.select-desc{width:100%;margin:10px 0 34px;color:#8e91b8;font-size:10px;letter-spacing:2px}
+.boss-row{width:100%;min-height:88px;display:flex;align-items:center;gap:16px;padding:18px 20px;border:1px solid #a77aff;background:linear-gradient(105deg,rgba(105,65,166,.42),rgba(42,30,78,.76));box-shadow:0 0 24px #9864ff33,inset 0 0 22px #9d75ff18;cursor:pointer;transition:transform .2s,box-shadow .2s,border-color .2s}
+.boss-row:hover{transform:translateY(-3px);border-color:#d8c2ff;box-shadow:0 0 34px #9864ff66,inset 0 0 26px #9d75ff2b}
+.boss-index{font-size:11px;font-weight:900;letter-spacing:2px;color:#c6a5ff;border-right:1px solid #b18bff66;padding-right:16px;white-space:nowrap}
+.boss-name{font-size:20px;font-weight:900;letter-spacing:3px;color:#f2eaff}
+.boss-state{margin-left:auto;font-size:9px;letter-spacing:2px;color:#c5a5ff;white-space:nowrap}
+.select-back{align-self:flex-start;margin-top:28px;background:transparent;border-color:#596486;color:#aab9d8;padding:10px 22px;font-size:10px}
+/* BOSS 02 · 炎爆：橙色熔火档案条目 */
+.boss-row.boss-row-flame{margin-top:14px;border-color:#ff9b42;background:linear-gradient(105deg,rgba(190,82,24,.72),rgba(111,43,20,.88) 58%,rgba(61,28,28,.92));box-shadow:0 0 26px #ff7b2638,inset 0 0 24px #ff9a301f;cursor:not-allowed;opacity:.92}
+.boss-row.boss-row-flame:hover{transform:none;border-color:#ffc078;box-shadow:0 0 30px #ff8a3d55,inset 0 0 26px #ff9a3028}
+.boss-row-flame .boss-index{border-color:#ffb15e;color:#ffe0b4;background:#ff8a3028}
+.boss-row-flame .boss-name{color:#fff0df;text-shadow:0 0 12px #ff8a3d66}
+.boss-row-flame .boss-state{color:#ffc18a}
+.boss-row-flame .boss-tag{color:#ffd0a0;border-color:#ff9b42;background:#ff8a3028}
+.boss-row-flame.available{cursor:pointer;opacity:1}.boss-row-flame.available:hover{transform:translateY(-3px);box-shadow:0 0 38px #ff8a3d88,inset 0 0 30px #ff9a3044}.boss-row-flame .boss-state{font-weight:800}
+@media(max-width:600px){.boss-launch{width:52%;min-height:112px;right:4%;bottom:6%;padding:14px}.launch-name{font-size:22px}.hud{padding:14px}.hpbox{right:14px;bottom:54px;width:112px}.bottom{left:14px;right:140px}.cover-title{top:10%;letter-spacing:6px}.cover-mark{top:22%;font-size:8px}.hero-core{top:45%}.boss-launch{right:5%;bottom:6%;width:48%;min-height:94px;padding:13px}.cover-footer{left:5%;bottom:7%;font-size:8px;max-width:42%}}
+
+/* BOSS entry: doubled footprint with a stronger holographic treatment. */
+.boss-launch{width:clamp(210px,44%,300px);min-height:132px;right:3%;bottom:4%;padding:16px 18px;border-width:2px;background:linear-gradient(125deg,rgba(18,65,91,.94),rgba(38,27,91,.97) 58%,rgba(77,32,111,.94));box-shadow:0 0 34px rgba(47,171,221,.32),0 0 72px rgba(132,88,255,.18),inset 0 0 42px rgba(88,162,255,.2)}
+.boss-launch:before{opacity:.72;background:repeating-linear-gradient(0deg,transparent 0 2px,rgba(160,230,255,.18) 3px),linear-gradient(110deg,transparent 12%,rgba(120,230,255,.24),transparent 70%)}
+.boss-launch:after{width:56px;height:3px;box-shadow:0 0 20px #8df6ff}
+.boss-launch:hover{transform:scale(1.035);filter:contrast(1.2) brightness(1.28) saturate(1.25);box-shadow:0 0 48px rgba(73,214,255,.58),0 0 90px rgba(157,103,255,.34),inset 0 0 48px rgba(88,162,255,.3)}
+.launch-kicker{font-size:9px;margin-bottom:9px}.launch-name{font-size:24px;letter-spacing:5px}.launch-meta{font-size:8px;margin-top:10px;padding-top:8px}.launch-arrow{font-size:16px}
+@media(max-width:600px){.boss-launch{width:48%;min-height:94px;right:5%;bottom:4%;padding:12px}.launch-name{font-size:20px}.launch-kicker{font-size:8px}.qbox{right:14px;bottom:88px;width:112px}.hpbox{right:14px;bottom:54px;width:112px}.skillhud{left:14px;bottom:48px;gap:5px;font-size:9px}}
+
+/* Character, recruitment and shop panels */
+.draw-launch{cursor:pointer;opacity:1;filter:none;border-color:rgba(184,145,255,.8);box-shadow:0 0 30px rgba(157,125,255,.28),inset 0 0 32px rgba(151,130,255,.14)}
+.draw-launch:after{content:'LIMITED POOL';color:#e4d3ff;border-color:#b99ce688}
+.event-launch{position:absolute;left:22px;bottom:108px;z-index:4;width:clamp(210px,44%,300px);min-height:48px;padding:9px 16px;text-align:left;border:1px solid rgba(255,196,105,.8);color:#fff1d8;background:linear-gradient(115deg,rgba(92,53,25,.96),rgba(74,39,55,.97) 58%,rgba(65,36,83,.96));box-shadow:0 0 24px rgba(255,166,72,.22),inset 0 0 24px rgba(255,190,110,.1);cursor:pointer;letter-spacing:3px;font-weight:900}.event-launch:before{content:'';position:absolute;inset:0;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,220,160,.14),transparent)}.event-launch:hover{filter:brightness(1.2);box-shadow:0 0 32px rgba(255,166,72,.42)}.event-launch small{float:right;color:#ffc887;font-size:8px;letter-spacing:2px;margin-top:3px}
+.menu-overlay{position:absolute;inset:0;z-index:8;display:none;overflow:auto;padding:28px 22px 34px;background:radial-gradient(ellipse at 50% 20%,rgba(48,58,105,.55),transparent 55%),linear-gradient(145deg,rgba(5,8,22,.98),rgba(12,13,34,.985));pointer-events:auto;text-align:center}
+.menu-overlay.active{display:block}
+.menu-title{font-size:27px;font-weight:950;letter-spacing:6px;color:#eff5ff;text-shadow:0 0 18px #86cfff77;margin:12px 0 6px}
+.menu-sub{font-size:9px;letter-spacing:2px;color:#8ea3c8;margin-bottom:22px}
+.pool-row{width:100%;padding:18px;text-align:left;border:1px solid #9b7bff;background:linear-gradient(110deg,#31265d,#17213c 58%,#41285c);box-shadow:0 0 28px #9864ff30,inset 0 0 24px #b28aff16;border-radius:4px;color:#f4edff;margin-bottom:14px}
+.pool-row strong{font-size:18px;letter-spacing:2px;color:#e8d8ff}.pool-row small{display:block;color:#b5a6d8;margin-top:8px;line-height:1.7}
+.menu-actions{display:flex;gap:9px;justify-content:center;flex-wrap:wrap;margin:14px 0}
+.menu-btn,.menu-back{border:1px solid #7e9fc7;background:linear-gradient(120deg,#172b48,#24234d);color:#e9f3ff;padding:11px 15px;font-weight:800;letter-spacing:1px;cursor:pointer;box-shadow:0 0 16px #76baff20}
+.menu-btn.primary{border-color:#bd9aff;background:linear-gradient(120deg,#493078,#29305a)}
+.menu-btn:disabled{opacity:.4;cursor:not-allowed}
+.menu-note{font-size:10px;color:#9baaca;line-height:1.8;margin:12px 0}
+.character-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:18px 0}
+.character-card{border:1px solid #687c9d;background:linear-gradient(135deg,#17253d,#10172b);padding:13px 10px;color:#dceaff;text-align:left;cursor:pointer;min-height:82px}
+.character-card.selected{border-color:#8df6ff;box-shadow:0 0 20px #61dfff33}.character-card.locked{opacity:.38;cursor:not-allowed}
+.character-card b{display:block;font-size:14px;letter-spacing:1px}.character-card small{display:block;color:#8ea5c7;margin-top:6px;font-size:9px}
+.character-detail{border:1px solid #51698d;background:rgba(15,25,46,.82);padding:16px;text-align:left;margin:12px 0 18px;line-height:1.8;color:#c5d4ec;font-size:11px}
+.character-detail h3{margin:0 0 8px;color:#eaf5ff;font-size:18px}
+.upgrade-line{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:9px 0;border-top:1px solid #ffffff18}
+.shop-launch{position:absolute;left:66px;bottom:17px;z-index:4;width:34px;height:34px;border:1px solid #8ba4c6;background:linear-gradient(135deg,#18263c,#131a2d);color:#c5d9f5;font-size:16px;cursor:pointer;box-shadow:0 0 12px #7da9d522}
+.character-launch{position:absolute;left:22px;bottom:62px;z-index:4;padding:11px 18px;border:1px solid #78c8db;background:linear-gradient(120deg,#142d42,#172044);color:#dffaff;letter-spacing:2px;font-weight:900;cursor:pointer;box-shadow:0 0 18px #63dfff22}
+.cover-dragon{display:none;position:absolute;z-index:3;font-size:29px;font-weight:900;color:#080c13;text-shadow:0 0 5px #d9e5f5,0 0 14px #8da7c8;pointer-events:none}.wind-hero .cover-dragon{display:block}.dragon-a{left:-32px;top:-23px;animation:dragonOrbitA 3.4s linear infinite}.dragon-b{right:-32px;bottom:-23px;animation:dragonOrbitB 3.8s linear infinite}@keyframes dragonOrbitA{0%{transform:rotate(0) translateX(0) scale(1)}50%{transform:rotate(180deg) translateX(16px) scale(.78)}100%{transform:rotate(360deg) translateX(0) scale(1)}}@keyframes dragonOrbitB{0%{transform:rotate(0) translateX(0) scale(.8)}50%{transform:rotate(-180deg) translateX(-16px) scale(1)}100%{transform:rotate(-360deg) translateX(0) scale(.8)}}
+.hero-core.wind-hero{background:radial-gradient(circle at 35% 28%,#fff 0 2%,#151a22 7%,#030509 55%,#202a3a 100%);border-color:#9ba8bb;box-shadow:0 0 28px #9aa9c955,0 0 80px #1b253c}
+@media(max-width:600px){.menu-overlay{padding:22px 14px 28px}.menu-title{font-size:23px}.character-launch{left:14px;bottom:58px}.shop-launch{left:58px;bottom:14px}.event-launch{left:14px;right:auto;bottom:104px;width:auto;min-height:38px;padding:8px 12px}.pve-launch{right:5%;bottom:calc(4% + 184px);width:48%}.draw-launch{bottom:calc(4% + 110px)}}
+.pve-launch{position:absolute;right:3%;bottom:calc(4% + 224px);z-index:4;width:clamp(210px,44%,300px);min-height:48px;padding:10px 16px;text-align:left;border:1px solid #77e4d2;color:#eafffb;background:linear-gradient(115deg,#174b4b,#202b56 60%,#332b69);box-shadow:0 0 24px #61e8d333,inset 0 0 22px #75ffe022;cursor:pointer;letter-spacing:3px;font-weight:900}
+.pve-select-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;max-width:760px;margin:24px auto;text-align:left}.pve-select-grid label{display:flex;flex-direction:column;gap:10px;color:#bcd5f3;font-size:12px;letter-spacing:2px}.pve-select-grid select{padding:14px;background:#111d35;border:1px solid #79b6d4;color:#eaf7ff;font-size:15px}.boss-row-kill{margin-top:14px;border-color:#e45a79;background:linear-gradient(105deg,#552039,#271a3c 60%,#3a1b32);box-shadow:0 0 26px #ff537c38,inset 0 0 22px #ff55751f}.boss-row-kill .boss-name{color:#ffdce8}.boss-row-kill .boss-index,.boss-row-kill .boss-tag{color:#ffc2d4;border-color:#e45a79}
+button{transition:transform .18s ease,filter .18s ease,box-shadow .18s ease,border-color .18s ease}button:hover:not(:disabled){filter:brightness(1.2) saturate(1.15);box-shadow:0 0 24px #77dfff55, inset 0 0 18px #9edfff1a;transform:translateY(-2px)}button:active:not(:disabled){transform:scale(.97)}
+
+
+#autoPause{position:absolute;inset:0;z-index:120;display:none;place-items:center;background:rgba(3,7,18,.72);backdrop-filter:blur(5px);pointer-events:auto}
+#autoPause.show{display:grid}
+#autoPause .pause-card{padding:22px 30px;border:1px solid rgba(132,205,255,.65);background:linear-gradient(135deg,rgba(15,30,55,.96),rgba(24,20,54,.96));box-shadow:0 0 36px rgba(89,174,255,.24),inset 0 0 24px rgba(126,177,255,.08);text-align:center}
+#autoPause strong{display:block;font-size:25px;letter-spacing:8px;color:#e8f6ff;text-shadow:0 0 16px #70cfff88}
+#autoPause span{display:block;margin-top:10px;font-size:10px;letter-spacing:2px;color:#9eb5d8}
+#continueBattle{margin-top:22px;padding:11px 34px;border:1px solid #78d9ff;background:linear-gradient(120deg,#123b60,#382d70);color:#effaff;font-weight:800;letter-spacing:4px;cursor:pointer;box-shadow:0 0 20px #55caff44}
+#continueBattle:hover{filter:brightness(1.25);box-shadow:0 0 28px #55caff88}
+
+/* v1.0.2 · Wanxiang Rebirth / Rain */
+.event-launch{left:64px;right:auto;bottom:17px;width:34px;height:34px;min-height:34px;padding:0;display:grid;place-items:center;font-size:19px;line-height:1;border-color:#79d9a0;color:#c9ffe0;background:linear-gradient(135deg,#123b32,#172d42);box-shadow:0 0 14px #55e9a033}
+.event-launch:before{background:radial-gradient(circle,rgba(113,255,174,.2),transparent 70%)}
+.event-launch:hover{box-shadow:0 0 22px #55e9a077}
+.event-launch small{display:none}
+.rain-pool{border-color:#67dca0;background:linear-gradient(110deg,#153e3a,#17213c 58%,#283d55);box-shadow:0 0 28px #57e9aa25,inset 0 0 24px #b2ffe016}
+.rain-pool strong{color:#d7ffeb}.rain-pool small{color:#b2d9c7}
+.hero-core.rain-hero{background:radial-gradient(circle at 35% 28%,#fff 0 2%,#eaf8f3 7%,#293d3d 36%,#05090e 78%,#152b2a 100%);border-color:#c9fff0;box-shadow:0 0 28px #71e8c955,0 0 80px #173d4b}
+.rain-hero .cover-dragon{display:none}
+.cover-rain-drop{display:none;position:absolute;z-index:4;width:13px;height:20px;border-radius:70% 30% 65% 65%;background:linear-gradient(145deg,#fff,#9fe9d5 45%,#111a1b 78%);border:1px solid #d8fff3;box-shadow:0 0 12px #8affd7;pointer-events:none}
+.rain-hero .cover-rain-drop{display:block}
+.rain-a{left:50%;top:-30px;animation:rainOrbitA 3s linear infinite}.rain-b{right:-27px;top:18%;animation:rainOrbitB 3.4s linear infinite}.rain-c{right:-15px;bottom:-24px;animation:rainOrbitC 2.8s linear infinite}.rain-d{left:-26px;bottom:10%;animation:rainOrbitB 3.2s linear infinite reverse}.rain-e{left:18%;top:-26px;animation:rainOrbitC 3.6s linear infinite reverse}
+@keyframes rainOrbitA{to{transform:rotate(360deg) translateX(10px)}}@keyframes rainOrbitB{to{transform:rotate(-360deg) translateY(12px)}}@keyframes rainOrbitC{to{transform:rotate(360deg) translateX(-12px)}}
+@media(max-width:600px){.event-launch{left:54px;right:auto;bottom:14px;width:34px;height:34px;min-height:34px}}
+
+
+/* Responsive layout: keep the full-screen playfield usable in narrow and short windows. */
+#wrap{min-width:0;min-height:0}
+.menu-overlay,.boss-select,.overlay{overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.menu-overlay{max-height:100%;padding-top:max(18px,env(safe-area-inset-top));padding-bottom:max(24px,env(safe-area-inset-bottom))}
+button,.menu-btn,.menu-back,.boss-row{max-width:100%;touch-action:manipulation}
+@media (max-width:760px){
+  .cover-title{font-size:clamp(22px,6vw,34px);letter-spacing:clamp(3px,1.2vw,7px);top:7%}
+  .cover-mark{top:18%;font-size:8px;letter-spacing:2px}
+  .hero-core{width:clamp(86px,24vw,142px);top:39%}
+  .cover-footer{display:none}
+  .resource-bar{top:max(10px,env(safe-area-inset-top));right:10px;gap:5px}
+  .resource-chip{min-width:0;padding:6px 8px;font-size:10px;gap:5px}
+  .resource-icon{font-size:13px}
+  .daily-buff{right:10px;top:48px;max-width:55%;text-align:right}
+  .boss-launch{right:12px;bottom:12px;width:min(46%,260px);min-height:74px;padding:10px 12px}
+  .launch-name{font-size:clamp(15px,3.4vw,20px);letter-spacing:2px}
+  .launch-kicker{font-size:7px;letter-spacing:2px;margin-bottom:5px}
+  .launch-meta{font-size:7px;margin-top:5px;padding-top:5px}
+  .draw-launch{right:12px;bottom:96px;width:min(46%,260px);min-height:54px;padding:8px 11px}
+  .pve-launch{right:12px;bottom:226px;width:min(46%,260px);min-height:48px;padding:8px 11px}
+  .character-launch{left:12px;bottom:12px;padding:9px 11px;font-size:11px;letter-spacing:1px}
+  .shop-launch{left:112px;bottom:12px;width:36px;height:36px}
+  .event-launch{left:158px;right:auto;bottom:12px;width:36px;height:36px;min-height:36px;padding:0;text-align:center;font-size:0}
+  .event-launch small{display:none}
+  .hud{padding:10px}
+  .brand{font-size:15px;letter-spacing:3px}
+  .sub{font-size:8px;letter-spacing:1px}
+  .top{font-size:9px;letter-spacing:1px}
+  .hpbox{right:10px;bottom:46px;width:100px}
+  .qbox{right:10px;bottom:76px;width:100px}
+  .skillhud{left:10px;bottom:40px;gap:4px;max-width:60%;flex-wrap:wrap;font-size:8px}
+  .bottom{left:10px;right:120px;bottom:10px;font-size:8px;letter-spacing:.5px}
+  .boss-select{padding:24px 14px;overflow-y:auto;justify-content:flex-start}
+  .boss-select-inner{width:min(100%,430px);margin:auto}
+  .boss-select-title,.select-title{font-size:clamp(22px,6vw,32px);letter-spacing:3px}
+  .boss-select-sub{margin-bottom:18px}
+  .boss-row{gap:9px;padding:12px 10px;min-height:68px}
+  .boss-name,.boss-row-name{font-size:clamp(13px,3.6vw,17px);letter-spacing:1px}
+  .boss-state,.boss-tag{font-size:7px;letter-spacing:0;padding:4px}
+  .boss-index{font-size:9px;padding-right:8px}
+  .panel{width:min(94%,560px);padding:20px 14px}
+  h1{font-size:clamp(22px,6vw,30px);letter-spacing:4px}
+  .pve-select-grid{grid-template-columns:1fr;gap:12px;margin:16px auto}
+  .pve-select-grid select{width:100%;min-width:0;font-size:14px;padding:11px}
+  .menu-title{font-size:clamp(20px,5.5vw,26px);letter-spacing:3px}
+  .pool-row{padding:13px}
+  .pool-row strong{font-size:15px}
+  .character-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .character-card{padding:10px 8px;min-height:70px}
+}
+@media (max-width:420px){
+  .cover-title{top:8%;font-size:22px}
+  .cover-mark{top:17%;font-size:7px}
+  .hero-core{top:36%;width:88px}
+  .boss-launch{width:45%;min-height:68px}
+  .draw-launch{width:45%;bottom:88px}
+  .pve-launch{width:45%;bottom:210px}
+  .character-launch{max-width:92px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .shop-launch{left:108px}
+  .event-launch{left:152px}
+  .resource-chip{font-size:9px;padding:5px 6px}
+  .skillhud{max-width:66%}
+  .boss-row{gap:6px}
+  .boss-tag{display:none}
+  .menu-actions{gap:6px}
+  .menu-btn,.menu-back{padding:9px 10px;font-size:11px}
+}
+@media (max-height:680px){
+  .cover-title{top:5%;font-size:clamp(20px,4vw,30px)}
+  .cover-mark{top:15%}
+  .hero-core{top:35%;width:clamp(76px,18vh,128px)}
+  .boss-launch{bottom:8px;min-height:62px;padding:8px 10px}
+  .draw-launch{bottom:78px;min-height:48px;padding:7px 10px}
+  .pve-launch{bottom:136px;min-height:42px;padding:6px 10px}
+  .character-launch,.shop-launch,.event-launch{bottom:8px}
+  .menu-overlay{padding-top:12px;padding-bottom:16px}
+  .menu-title{margin:4px 0}
+  .menu-sub{margin-bottom:10px}
+  .pool-row{padding:10px;margin-bottom:8px}
+  .character-grid{margin:10px 0;gap:6px}
+  .boss-select{padding-top:12px;padding-bottom:12px}
+  .boss-select-sub{margin:6px 0 12px}
+  .boss-row{min-height:56px;padding:9px 10px}
+  .select-desc{margin:6px 0 14px}
+}
+@media (max-width:600px) and (max-height:600px){
+  .hero-core{top:31%;width:70px}
+  .cover-title{top:4%}
+  .cover-mark{top:13%}
+  .pve-launch{bottom:182px}
+  .draw-launch{bottom:70px}
+  .boss-launch{bottom:8px}
+  .character-launch,.shop-launch,.event-launch{bottom:8px}
+}
+
+</style>
+</head>
+<body>
+<div id="wrap">
+<canvas id="game" width="540" height="960"></canvas>
+<div class="hud">
+ <div class="top"><div><div class="brand">五行</div><div class="sub">FIVE ELEMENTS · BOSS TRIAL</div></div><div id="stage">STAGE 01 / BOSS</div></div>
+ <div class="qbox"><div class="barlabel"><span>五行充能 / Q</span><span id="qtext">0%</span></div><div class="bar"><div class="qfill" id="qfill"></div></div></div>
+ <div class="hpbox"><div class="barlabel"><span>PLAYER INTEGRITY</span><span id="hptext">100%</span></div><div class="bar"><div class="fill" id="hpfill"></div></div></div>
+ <div class="skillhud"><span class="skillkey" id="ekey">E · 飞刀 READY</span><span class="skillkey" id="qkey">Q · 五行 WAIT</span></div>
+ <div class="bossbox"><div class="barlabel"><span>空碎</span><span id="bosstext">100%</span></div><div class="bar"><div class="bossfill" id="bossfill"></div></div></div>
+ <div class="bottom"><span>WASD / ← ↑ → ↓ MOVE　·　SPACE FOCUS</span><span id="score">SCORE 000000</span></div>
+</div>
+<div class="overlay" id="start">
+ <div class="cover-title">崩坏·胜强<div class="cover-sub">COLLAPSE · VICTORY PROTOCOL</div></div>
+ <div class="cover-mark">PLAYER UNIT // FIVE ELEMENT CORE</div>
+ <div class="resource-bar" aria-label="账户资源">
+  <div class="resource-chip"><span class="resource-icon star-icon">★</span><span class="resource-value" id="starCount">0</span></div>
+  <div class="resource-chip"><span class="resource-icon coin-icon">◆</span><span class="resource-value" id="coinCount">0</span></div>
+ </div>
+ <div class="daily-buff" id="dailyBuff">DAILY BOSS BOOST · +0%</div>
+ <div class="hero-core" id="coverHero" aria-label="当前出战角色"><div class="core-glint"></div><span class="cover-dragon dragon-a">龍</span><span class="cover-dragon dragon-b">龍</span><span class="cover-rain-drop rain-a"></span><span class="cover-rain-drop rain-b"></span><span class="cover-rain-drop rain-c"></span><span class="cover-rain-drop rain-d"></span><span class="cover-rain-drop rain-e"></span></div>
+ <div class="cover-footer">SYSTEM ONLINE<br>GAME VERSION v1<br>INTERNAL VERSION 1.0.3<br>WASD / ARROWS — MOVE<br>SPACE — FOCUS</div>
+ <button class="event-launch" id="eventbtn" type="button" title="活动" aria-label="活动">✦ 活动</button>
+ <button class="pve-launch" id="pvebtn" type="button" aria-label="进入PVE">PVE · 自由试炼</button>
+ <button class="draw-launch" id="drawbtn" type="button" aria-label="进入抽卡">
+  <span class="launch-kicker">RECRUITMENT SYSTEM / LIMITED POOL</span>
+  <span class="launch-name">抽卡</span>
+  <span class="launch-meta"><span>寂灭·风 专属卡池</span><span class="launch-arrow">✦</span></span>
+ </button>
+ <button class="character-launch" id="characterBtn">角色</button>
+ <button class="shop-launch" id="shopBtn" title="商店" aria-label="商店">▣</button>
+ <button class="boss-launch" id="startbtn" aria-label="进入BOSS战">
+  <span class="launch-kicker">COMBAT SIMULATION / 01</span>
+  <span class="launch-name">BOSS战</span>
+  <span class="launch-meta"><span>INITIATE ENCOUNTER</span><span class="launch-arrow">↗</span></span>
+ </button>
+</div>
+<div class="overlay boss-select" id="bossSelect">
+ <div class="select-kicker">ENCOUNTER DATABASE　/　02</div>
+ <div class="select-title">BOSS战</div>
+ <div class="select-desc">SELECT YOUR TARGET　·　选择目标并支付挑战费用</div>
+ <button class="boss-row" id="boss1" aria-label="挑战 BOSS1 空碎">
+  <span class="boss-index">BOSS 01</span><span class="boss-name">空碎</span><span class="boss-state">AVAILABLE　↗</span>
+ </button>
+ <button class="boss-row boss-row-flame available" id="boss2" type="button" aria-label="花费1000星星永久解锁 BOSS2 炎爆">
+  <span class="boss-index">BOSS 02</span><span class="boss-name">炎爆</span><span class="boss-state" id="boss2state">1000 ★　永久解锁</span><span class="boss-tag">FLAME BURST</span>
+ </button>
+ <button class="boss-row boss-row-kill" id="boss3" type="button" aria-label="花费2000星星永久解锁 BOSS3 戮灭·撒豆成兵">
+  <span class="boss-index">BOSS 03</span><span class="boss-name">戮灭·撒豆成兵</span><span class="boss-state" id="boss3state">2000 ★　永久解锁</span><span class="boss-tag">SPLIT ARMY</span>
+ </button>
+ <button class="select-back" id="backCover">← 返回主界面</button>
+</div>
+<div class="boss-select" id="bossselect" aria-label="BOSS选择列表">
+ <div class="boss-select-inner">
+  <div class="boss-select-title">BOSS ARCHIVE</div>
+  <div class="boss-select-sub">ENCOUNTER DATABASE // SELECT TARGET</div>
+  <button class="boss-row" id="boss1btn">
+   <span class="boss-index">01</span>
+   <span class="boss-row-copy"><span class="boss-row-name">BOSS1 · 空碎</span><span class="boss-row-meta">KONGSUI / 空碎　/　已解锁目标</span></span>
+   <span class="boss-tag">BOSS</span>
+  </button>
+  <button class="boss-back" id="bossback">返回主界面</button>
+ </div>
+</div>
+
+<div class="menu-overlay" id="gachaPanel">
+ <div class="menu-title">限定招募</div><div class="menu-sub">RECRUITMENT // CHARACTER BANNERS</div>
+ <div class="pool-row"><strong>寂灭·风 专属卡池</strong><small>卡池内容：五行升级核心、寂灭·风角色。单抽2%；十连抽会真实执行10次独立抽取，至少获得1个寂灭·风。重复角色转化为寂灭核心。</small><div class="menu-note" id="gachaStatus">星星 0 · 单抽100 · 十连1000 · 保底进度 0 / 1000</div><div class="menu-actions"><button class="menu-btn primary" id="singleDraw">单抽 · 100星星</button><button class="menu-btn" id="windTenDraw">十连抽 · 1000星星</button></div></div>
+ <div class="pool-row rain-pool"><strong>万象转生·唤雨 专属卡池</strong><small>卡池内容：万象转生·唤雨角色、唤雨核心。单抽2%；十连抽真实执行10次独立抽取，并保证至少获得1个万象转生·唤雨。重复角色转化为唤雨核心。</small><div class="menu-note" id="rainGachaStatus">星星 0 · 单抽500 · 十连5000</div><div class="menu-actions"><button class="menu-btn primary" id="rainSingleDraw">单抽 · 500星星</button><button class="menu-btn" id="rainTenDraw">十连抽 · 5000星星</button></div></div>
+ <div class="menu-note" id="gachaResult">祝你好运。</div><button class="menu-back" data-close="gachaPanel">返回</button>
+</div>
+<div class="menu-overlay" id="activityPanel">
+ <div class="menu-title">活动中心</div><div class="menu-sub">EVENT CENTER // LAUNCH CELEBRATION</div>
+ <div class="pool-row" style="border-color:#ffb15e;background:linear-gradient(110deg,#603719,#30203d 58%,#4a2836)"><strong>开服礼包</strong><small>服务器开服纪念福利。领取后立即获得 10000 星星，每个浏览器存档限领一次。</small></div>
+ <div class="menu-note" id="launchGiftStatus">开服礼包：可领取</div>
+ <div class="menu-actions"><button class="menu-btn primary" id="claimLaunchGift">领取 10000 星星</button></div>
+ <button class="menu-back" data-close="activityPanel">返回</button>
+</div>
+<div class="menu-overlay" id="characterPanel">
+ <div class="menu-title">角色档案</div><div class="menu-sub">CHARACTER ARCHIVE // SELECT & ENHANCE</div>
+ <div class="character-grid" id="characterGrid"></div>
+ <div class="character-detail" id="characterDetail"></div>
+ <button class="menu-back" data-close="characterPanel">返回</button>
+</div>
+<div class="menu-overlay" id="shopPanel">
+ <div class="menu-title">核心回收商店</div><div class="menu-sub">CORE EXCHANGE // CONVERT TO COINS</div>
+ <div class="pool-row"><strong>五行升级核心</strong><small>持有：<span id="fiveCoreCount">0</span> · 每枚兑换 10 金币</small><div class="menu-actions"><button class="menu-btn" id="sellFive">出售 1 枚</button><button class="menu-btn" id="sellAllFive">全部出售</button></div></div>
+ <div class="pool-row"><strong>寂灭核心</strong><small>持有：<span id="windCoreCount">0</span> · 每枚兑换 100 金币</small><div class="menu-actions"><button class="menu-btn" id="sellWind">出售 1 枚</button><button class="menu-btn" id="sellAllWind">全部出售</button></div></div>
+ <div class="pool-row"><strong>唤雨核心</strong><small>持有：<span id="rainCoreCount">0</span> · 每枚兑换 100 金币</small><div class="menu-actions"><button class="menu-btn" id="sellRain">出售 1 枚</button><button class="menu-btn" id="sellAllRain">全部出售</button></div></div>
+ <div class="menu-note" id="shopStatus"></div><button class="menu-back" data-close="shopPanel">返回</button>
+</div>
+
+<div class="menu-overlay" id="pvePanel">
+ <div class="menu-title">PVE 自由试炼</div><div class="menu-sub">PLAYER VS BOT // VICTORY REWARD</div>
+ <div class="pve-select-grid"><label>左侧 · 玩家角色<select id="pvePlayer"><option value="five">五行</option><option value="wind">寂灭·风</option><option value="rain">万象转生·唤雨</option></select></label><label>右侧 · 对手角色 / BOSS<select id="pveEnemy"><option value="five">五行</option><option value="wind">寂灭·风</option><option value="rain">万象转生·唤雨</option><option value="kongsui">BOSS1 · 空碎</option><option value="flame">BOSS2 · 炎爆</option><option value="kill">BOSS3 · 戮灭·撒豆成兵</option></select></label></div>
+ <div class="menu-note">玩家操作：WASD / 方向键移动；鼠标左键按住连续普攻并瞄准；E 发动技能；Q 能量满后发动大招；空格冲刺。也可按住鼠标右键，让角色朝鼠标位置移动。PVE 中鼠标移出窗口不会自动暂停。对手属性：3倍移速、10倍血量、2倍攻击、2倍反应灵敏度。击败对手可获得100星星奖励。</div>
+ <div class="menu-actions"><button class="menu-btn primary" id="startPVE">开始试炼</button><button class="menu-back" data-close="pvePanel">返回</button></div>
+</div>
+<div class="overlay hidden" id="end">
+ <div class="panel"><h1 id="endtitle">试炼结束</h1><div class="desc" id="enddesc"></div><div class="menu-actions" style="margin-top:22px"><button id="again">再战一次</button><button id="exitBattle" type="button">退出战斗</button></div></div>
+</div>
+<div id="autoPause" aria-live="polite"><div class="pause-card"><strong>战斗暂停</strong><span>鼠标离开游戏区域或窗口失焦，战斗将暂停</span><span>点击下方按钮后才会继续战斗</span><button id="continueBattle" type="button">继续</button></div></div>
+</div>
+<script>
+(()=>{
+const c=document.getElementById('game'),ctx=c.getContext('2d'),W=540,H=960;
+const $=id=>document.getElementById(id);
+const keys={};let running=false,last=0,t=0,spawn=0,shot=0,score=0,shake=0;
+let player,boss,bullets,shots,particles,groundEffects,missiles,playerDaggers;
+ let pveMode=false,pvePlayerCharacter='five',pveEnemyType='kongsui',pveEnemyFire=0,pveEnemySkill=0,pveEnemyQ=0,pveEnemyArmor=0,pveEnemyOrbit=1;
+let combatCharacterOverride=null,pveEnemyContext=false,pveEnemyConsumeIncoming=false;
+let pveEnemyCombat={shot:0,eCooldown:0,qCharge:0,shots:[],daggers:[],rainArmorRegen:0,rainQState:null,rainNightTime:0,rainNightTick:1,windBurnTime:0,windBurnTick:0,burnTime:0,burnTick:0,earthShield:0,earthStored:0,freeze:0,windCallState:null,dashTime:0,dashShield:0,dashCooldown:0,dashDir:{x:0,y:-1}};
+ let killEnrage=0,killInvulnerable=0,killDamage1=[],killDamage5=[],killSkill1=20,killSkill2=30,killSkill3=60,killUlt=120,killDisorder=0,killChaos=0,killRestoreTimer=0,killRandomTimer=0,killRandomDir={x:0,y:1},killPlayerArmor=0,killMinions=[],killDelayedHeals=[],killMinionDisorder=0;
+let currentBoss='kongsui',rockShield=0,flameMissileTimer=0,flameRingTimer=0,rockShieldTimer=0,laserTimer=0,laserWarning=null,ultimateTimer=0,ultimateState=null,playerStun=0,blackhole=null;
+let skillTimers,passive;
+let eCooldown=0,qCharge=0,windCallState=null,windBurnTime=0,windBurnTick=0,windFreezeTime=0,bossFreeze=0,burnTime=0,burnTick=0,earthShield=0,earthStored=0;
+let rainArmor=0,rainArmorRegen=0,rainQState=null,rainNightTime=0,rainNightTick=1;
+let breakSpace={cooldown:20,active:false,time:0,warning:0,anchors:[],fired:false};
+const MISSILE_TRACK_RANGE=1225;
+let dashTime=0,dashShield=0,dashCooldown=0,dashDir={x:0,y:-1},lastMoveDir={x:0,y:-1};
+const mouse={x:270,y:400,down:false,moveDown:false};
+const colors=['#ff5d69','#f4bd55','#e8e9f0','#61d5a5','#62a9ff'];
+// 存档兼容约定：统一存档使用独立 key + schemaVersion；新增字段必须提供默认值，读取时只做向前迁移，未知字段保留。
+// 不要删除旧版分散 key，至少保留读取迁移逻辑，避免旧玩家升级后丢失进度。
+const GAME_INTERNAL_VERSION='1.0.3';
+const SAVE_KEY='wuxing_game_save',SAVE_SCHEMA_VERSION=4,LAUNCH_GIFT_ONCE_KEY='wuxing_launch_gift_claimed_v1';
+const STORAGE_KEYS={daily:'wuxing_daily_boss_progress_v1',stars:'wuxing_stars_v1',coins:'wuxing_coins_v1',roster:'wuxing_roster_v1',cores:'wuxing_cores_v1',pity:'wuxing_wind_pity_v1'};
+// 游戏版本 1 首次启动时清除旧版测试存档，并重置开服礼包领取状态。只执行一次。
+const FRESH_START_KEY='wuxing_game_v1_fresh_start_done';
+try{if(localStorage.getItem(FRESH_START_KEY)!=='1'){[SAVE_KEY,LAUNCH_GIFT_ONCE_KEY,...Object.values(STORAGE_KEYS)].forEach(k=>localStorage.removeItem(k));localStorage.setItem(FRESH_START_KEY,'1');}}catch(e){console.warn('旧存档清理失败：',e)}
+let roster={five:true,wind:false,rain:false,active:'five'},cores={five:0,wind:0,rain:0},windPity=0,selectedCharacter='five';
+const upgradeCaps={cool:20,damage:20};
+function localDay(){const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function safeStorageGet(key,fallback='0'){try{return localStorage.getItem(key)??fallback}catch(e){return fallback}}
+function safeParse(raw,fallback){try{return raw==null?fallback:JSON.parse(raw)}catch(e){return fallback}}
+function normalizeRoster(input){const base={five:true,wind:false,rain:false,active:'five'};const v=input&&typeof input==='object'?input:{};const out={...base,...v};out.five=true;out.wind=!!out.wind;out.rain=!!out.rain;out.active=(out.active==='rain'&&out.rain)?'rain':(out.active==='wind'&&out.wind)?'wind':'five';for(const id of ['five','wind','rain']){const u=out[id+'Upgrade']&&typeof out[id+'Upgrade']==='object'?out[id+'Upgrade']:{};out[id+'Upgrade']={...u,cool:Math.max(0,Math.min(20,Math.floor(Number(u.cool)||0))),damage:Math.max(0,Math.min(20,Math.floor(Number(u.damage)||0)))}}return out}
+function normalizeSave(raw){const v=raw&&typeof raw==='object'?raw:{};const d=v.dailyProgress&&typeof v.dailyProgress==='object'?v.dailyProgress:{date:localDay(),wins:0};return {...v,schemaVersion:SAVE_SCHEMA_VERSION,stars:Math.max(0,Math.floor(Number(v.stars)||0)),coins:Math.max(0,Math.floor(Number(v.coins??100)||0)),roster:normalizeRoster(v.roster),cores:{five:Math.max(0,Math.floor(Number(v.cores?.five)||0)),wind:Math.max(0,Math.floor(Number(v.cores?.wind)||0)),rain:Math.max(0,Math.floor(Number(v.cores?.rain)||0))},windPity:Math.max(0,Math.floor(Number(v.windPity)||0)),boss2Unlocked:(v.boss2Unlocked===true||v.boss2Unlocked===1||v.boss2Unlocked==='1'||v.boss2Unlocked==='true'),boss3Unlocked:(v.boss3Unlocked===true||v.boss3Unlocked===1||v.boss3Unlocked==='1'||v.boss3Unlocked==='true'),launchGiftClaimed:!!v.launchGiftClaimed||safeStorageGet(LAUNCH_GIFT_ONCE_KEY,'0')==='1',dailyProgress:{date:String(d.date||localDay()),wins:Math.max(0,Math.floor(Number(d.wins)||0))}}}
+function readSave(){const unified=safeParse(safeStorageGet(SAVE_KEY,null),null);if(unified&&typeof unified==='object')return normalizeSave(unified);
+ // 一次性迁移旧版本分散存档；旧 key 保留作兼容备份。
+ const migrated={schemaVersion:SAVE_SCHEMA_VERSION,stars:safeStorageGet(STORAGE_KEYS.stars,'0'),coins:safeStorageGet(STORAGE_KEYS.coins,'100'),roster:safeParse(safeStorageGet(STORAGE_KEYS.roster,'{}'),{}),cores:safeParse(safeStorageGet(STORAGE_KEYS.cores,'{}'),{}),windPity:safeStorageGet(STORAGE_KEYS.pity,'0'),dailyProgress:safeParse(safeStorageGet(STORAGE_KEYS.daily,'null'),{date:localDay(),wins:0})};return normalizeSave(migrated)}
+const initialSave=readSave();roster=initialSave.roster;cores=initialSave.cores;windPity=initialSave.windPity;
+let dailyProgress=initialSave.dailyProgress,stars=initialSave.stars,coins=initialSave.coins,boss2Unlocked=initialSave.boss2Unlocked,boss3Unlocked=initialSave.boss3Unlocked,launchGiftClaimed=initialSave.launchGiftClaimed,victoryProcessed=false;
+function saveDaily(){const snapshot={schemaVersion:SAVE_SCHEMA_VERSION,savedAt:new Date().toISOString(),stars,coins,roster,cores,windPity,boss2Unlocked,boss3Unlocked,launchGiftClaimed,dailyProgress};try{localStorage.setItem(SAVE_KEY,JSON.stringify(snapshot));
+ // 双写旧 key，兼容旧版代码/旧版本回退；统一存档始终是主数据源。
+ localStorage.setItem(STORAGE_KEYS.daily,JSON.stringify(dailyProgress));localStorage.setItem(STORAGE_KEYS.stars,String(stars));localStorage.setItem(STORAGE_KEYS.coins,String(coins));localStorage.setItem(STORAGE_KEYS.roster,JSON.stringify(roster));localStorage.setItem(STORAGE_KEYS.cores,JSON.stringify(cores));localStorage.setItem(STORAGE_KEYS.pity,String(windPity));}catch(e){console.warn('本地存档写入失败：',e);}}
+function syncDaily(){const today=localDay();if(dailyProgress.date!==today){dailyProgress={date:today,wins:0};saveDaily();updateResourceHud()}}
+function activeCharacter(){if(combatCharacterOverride)return combatCharacterOverride;if(pveMode)return pvePlayerCharacter;return roster.active==='rain'&&roster.rain?'rain':roster.active==='wind'&&roster.wind?'wind':'five'}
+function charUpgrade(key){return (roster[activeCharacter()+'Upgrade']||{})[key]||0}
+function playerDamage(base){return base*(1+Math.min(20,charUpgrade('damage'))*.10)*(pveEnemyContext?2:1)}
+function playerCooldown(base){return base*(1-Math.min(20,charUpgrade('cool'))*.025)}
+function persistRoster(){saveDaily();updateResourceHud();syncCoverCharacter()}
+function syncCoverCharacter(){const h=$('coverHero');if(h){h.classList.toggle('wind-hero',activeCharacter()==='wind');h.classList.toggle('rain-hero',activeCharacter()==='rain')}}
+function bossCooldown(base,min=.5){return Math.max(min,base*(1-.02*dailyProgress.wins))}
+function bossAttackDamage(base){return base*(1+.10*dailyProgress.wins)*(currentBoss==='flame'&&ultimateState?.active?6:1)*(currentBoss==='kill'&&killEnrage>0?1.5:1)}
+function updateResourceHud(){const a=$('starCount'),b=$('coinCount'),d=$('dailyBuff');if(a)a.textContent=stars.toLocaleString('en-US');if(b)b.textContent=coins.toLocaleString('en-US');if(d)d.textContent='今日强化 '+dailyProgress.wins+'层 · BOSS攻击 +'+(dailyProgress.wins*10)+'% · 技能CD -'+(dailyProgress.wins*2)+'%'}
+function updateBoss2Hud(){const el=$('boss2state'),btn=$('boss2');if(el)el.textContent=boss2Unlocked?'已永久解锁　·　免费挑战':'1000 ★　永久解锁';if(btn)btn.setAttribute('aria-label',boss2Unlocked?'免费挑战 BOSS2 炎爆':'花费1000星星永久解锁 BOSS2 炎爆');const k=$('boss3state'),kb=$('boss3');if(k)k.textContent=boss3Unlocked?'已永久解锁　·　免费挑战':'2000 ★　永久解锁';if(kb)kb.setAttribute('aria-label',boss3Unlocked?'免费挑战 BOSS3 戮灭·撒豆成兵':'花费2000星星永久解锁 BOSS3 戮灭·撒豆成兵')}
+function updateLaunchGiftHud(){const status=$('launchGiftStatus'),btn=$('claimLaunchGift');if(status)status.textContent=launchGiftClaimed?'开服礼包：已领取 · 10000 星星已到账':'开服礼包：可领取';if(btn){btn.disabled=launchGiftClaimed;btn.textContent=launchGiftClaimed?'已领取':'领取 10000 星星'}}
+function claimLaunchGift(){if(launchGiftClaimed||safeStorageGet(LAUNCH_GIFT_ONCE_KEY,'0')==='1'){launchGiftClaimed=true;saveDaily();updateLaunchGiftHud();return;}launchGiftClaimed=true;try{localStorage.setItem(LAUNCH_GIFT_ONCE_KEY,'1')}catch(e){console.warn('开服礼包领取标记写入失败：',e)}stars+=10000;saveDaily();updateResourceHud();updateGachaHud();updateLaunchGiftHud();}
+function awardVictory(){if(victoryProcessed)return;victoryProcessed=true;if(pveMode){stars+=100;saveDaily();updateResourceHud();updateGachaHud();return;}syncDaily();stars+=(currentBoss==='kill'?1500:currentBoss==='flame'?500:200);dailyProgress.wins+=1;saveDaily();updateResourceHud();}
+function updateGachaHud(){const el=$('gachaStatus'),re=$('rainGachaStatus');if(el)el.textContent='星星 '+stars+' · 单抽100 · 十连1000 · 保底进度 '+Math.min(1000,windPity)+' / 1000';if(re)re.textContent='星星 '+stars+' · 单抽500 · 十连5000 · 十连至少获得1名唤雨';for(const [id,key] of [['fiveCoreCount','five'],['windCoreCount','wind'],['rainCoreCount','rain']]){const e=$(id);if(e)e.textContent=cores[key]||0;}}
+function grantWind(){if(roster.wind){cores.wind=(cores.wind||0)+1;return '寂灭核心×1';}roster.wind=true;roster.windUpgrade=roster.windUpgrade||{cool:0,damage:0};return '获得寂灭·风';}
+function windRoll(force=false){windPity+=100;const hit=force||Math.random()<.02||windPity>=1000;if(hit){const result=grantWind();windPity=0;return result;}cores.five=(cores.five||0)+1;return '五行核心×1';}
+function drawWind(single){const count=single?1:10,cost=count*100;if(stars<cost){$('gachaResult').textContent='星星不足。挑战 BOSS 可获得星星。';return;}stars-=cost;let results=[],got=false;for(let i=0;i<count;i++){const result=windRoll(!single&&i===count-1&&!got);if(result.includes('寂灭'))got=true;results.push(result);}saveDaily();updateResourceHud();updateGachaHud();syncCoverCharacter();$('gachaResult').textContent=(single?'单抽结果：':'十连抽完成（10次独立抽取）：')+results.join('、')+(single?'':'。本次至少获得1个寂灭·风。');}
+function grantRain(){if(roster.rain){cores.rain=(cores.rain||0)+1;return '唤雨核心×1';}roster.rain=true;roster.rainUpgrade=roster.rainUpgrade||{cool:0,damage:0};return '获得万象转生·唤雨';}
+function drawRain(single){const count=single?1:10,cost=count*500;if(stars<cost){$('gachaResult').textContent='星星不足。挑战 BOSS 可获得星星。';return;}stars-=cost;let results=[],got=false;for(let i=0;i<count;i++){const hit=(!single&&i===count-1&&!got)||Math.random()<.02;if(hit){results.push(grantRain());got=true;}else{cores.five=(cores.five||0)+1;results.push('五行核心×1');}}saveDaily();updateResourceHud();updateGachaHud();syncCoverCharacter();$('gachaResult').textContent=(single?'唤雨池单抽：':'唤雨池十连抽完成（10次独立抽取）：')+results.join('、')+(single?'':'。本次至少获得1个万象转生·唤雨。');}
+function openPanel(id){document.querySelectorAll('.menu-overlay').forEach(x=>x.classList.remove('active'));$(id).classList.add('active');if(id==='characterPanel'){selectedCharacter=activeCharacter();renderCharacters();}if(id==='gachaPanel')updateGachaHud();if(id==='shopPanel')updateGachaHud();if(id==='activityPanel')updateLaunchGiftHud();}
+function renderCharacters(){const grid=$('characterGrid');grid.innerHTML='';const chars=[['five','五行','基础角色 · 五行灵核',true],['wind','寂灭·风','双黑龙环绕 · 风之追猎',!!roster.wind],['rain','万象转生·唤雨','五滴黑白雨滴环绕 · 万象唤雨',!!roster.rain]];for(const [id,name,desc,owned] of chars){const b=document.createElement('button');b.className='character-card '+(owned?'':'locked')+(roster.active===id?' selected':'');b.innerHTML='<b>'+name+'</b><small>'+desc+(owned?(roster.active===id?' · 出战中':' · 已拥有'):' · 尚未获得')+'</small>';b.disabled=!owned;b.onclick=()=>{roster.active=id;selectedCharacter=id;persistRoster();renderCharacters()};grid.appendChild(b);}const id=selectedCharacter,owned=id==='five'||!!roster[id],up=roster[id+'Upgrade']||{cool:0,damage:0};const detail=$('characterDetail');const desc=id==='rain'?'五滴黑白双色雨滴动态环绕。<br>能量：每对BOSS造成5点伤害增加1%能量。<br>普攻【追雨】：0.05秒冷却，发射大号雨滴，20点伤害，绝对追踪目标。<br>E【雨幕】：冷却5秒；召唤绿色环形雨幕，提供75点护甲；护甲存在时每秒恢复2点生命，护甲破碎后开始计算5秒冷却。<br>Q【唤雨】：能量满100%后发动行书毛笔字全屏仪式；全场弹幕化为追踪雨滴，每滴造成2000点真实伤害并爆出5枚普通雨滴，随后进入30秒雨夜，所有BOSS每秒受到200点真实伤害。':id==='five'?'五行灵核战士，使用基础弹幕、E追踪飞刀与Q五行飞刀。':'双黑龙动态环绕。<br>普攻：8点基础伤害，射速约14.3发/秒。<br>移动：310单位/秒。冲刺：600单位距离，持续0.5秒；无敌0.2秒，冷却1秒。<br>E【风压】：冷却5秒；将场上所有敌方子弹与导弹转化为追踪风刃，每枚造成12点基础伤害。<br>生命值：50（五行角色为100）。<br>Q【呼风】：充能满100%后召唤双黑龙，追踪距离为普通导弹的100倍。灼烧龙：3000点/秒，持续10秒（总计30000）；破甲龙：20000点伤害。炎爆免疫灼烧龙的火焰伤害，仅受到破甲龙伤害。';detail.innerHTML='<h3>'+ (id==='rain'?'万象转生·唤雨':id==='wind'?'寂灭·风':'五行')+'</h3>'+desc+'<div class="upgrade-line"><span>技能冷却缩减 '+(up.cool||0)+'/20（每级2.5%，上限50%）</span><button class="menu-btn" id="upgradeCool" '+(!owned||(up.cool||0)>=20||cores[id]<=0?'disabled':'')+'>核心升级</button></div><div class="upgrade-line"><span>伤害加成 '+((up.damage||0)*10)+'% / 200%</span><button class="menu-btn" id="upgradeDamage" '+(!owned||(up.damage||0)>=20||cores[id]<=0?'disabled':'')+'>核心升级</button></div><div class="menu-note">升级消耗对应角色核心 1 枚。当前核心：'+(cores[id]||0)+'</div>';
+ const uc=$('upgradeCool'),ud=$('upgradeDamage');if(uc)uc.onclick=()=>upgradeCharacter(id,'cool');if(ud)ud.onclick=()=>upgradeCharacter(id,'damage');}
+function upgradeCharacter(id,kind){const up=roster[id+'Upgrade']||(roster[id+'Upgrade']={cool:0,damage:0});if((cores[id]||0)<=0||up[kind]>=20)return;cores[id]--;up[kind]++;persistRoster();renderCharacters();}
+function sellCore(kind,all=false){const n=all?(cores[kind]||0):Math.min(1,cores[kind]||0);if(!n){$('shopStatus').textContent='没有可出售的核心。';return;}cores[kind]-=n;coins+=n*(kind==='five'?10:100);persistRoster();updateGachaHud();$('shopStatus').textContent='已兑换 '+(n*(kind==='wind'?100:10))+' 金币。';}
+function reset(type=currentBoss){syncDaily();currentBoss=type;victoryProcessed=false;killEnrage=0;killInvulnerable=0;killDamage1=[];killDamage5=[];killSkill1=20;killSkill2=30;killSkill3=60;killUlt=120;killDisorder=0;killChaos=0;killRestoreTimer=0;killRandomTimer=0;killRandomDir={x:0,y:1};killPlayerArmor=0;killMinions=[];killDelayedHeals=[];killMinionDisorder=0;player={x:270,y:790,r:12,hp:activeCharacter()==='wind'?50:100,inv:0};if(pveMode&&['five','wind','rain'].includes(pveEnemyType)){boss={x:270,y:205,r:42,hp:(pveEnemyType==='wind'?50:100)*10,max:(pveEnemyType==='wind'?50:100)*10,phase:1};}rainArmor=0;rainArmorRegen=0;rainNightTime=0;rainNightTick=1;rainQState=null;playerStun=0;blackhole=null;rockShield=0;flameMissileTimer=.5;flameRingTimer=1;rockShieldTimer=20;laserTimer=5;laserWarning=null;ultimateTimer=30;ultimateState=null;dashTime=0;dashShield=0;dashCooldown=0;dashDir={x:0,y:-1};lastMoveDir={x:0,y:-1};boss={x:270,y:205,r:type==='kill'?54:45,hp:type==='flame'?100000:type==='kill'?1000000:50000,max:type==='flame'?100000:type==='kill'?1000000:50000,phase:1};bullets=[];shots=[];particles=[];groundEffects=[];missiles=[];playerDaggers=[];windCallState=null;windBurnTime=0;windBurnTick=0;windFreezeTime=0;eCooldown=0;qCharge=0;bossFreeze=0;burnTime=0;burnTick=0;earthShield=0;earthStored=0;breakSpace={cooldown:bossCooldown(20,1),active:false,time:0,warning:0,anchors:[],fired:false};skillTimers={fan:0,air:bossCooldown(2.5,.5),circle:bossCooldown(4.5,.5),heal:bossCooldown(5,.5)};pveEnemyFire=.4;pveEnemySkill=5;pveEnemyQ=12;pveEnemyArmor=0;pveEnemyOrbit=Math.random()<.5?-1:1;pveEnemyCombat={shot:0,eCooldown:0,qCharge:0,shots:[],daggers:[],rainArmorRegen:0,rainQState:null,rainNightTime:0,rainNightTick:1,windBurnTime:0,windBurnTick:0,burnTime:0,burnTick:0,earthShield:0,earthStored:0,freeze:0,windCallState:null,dashTime:0,dashShield:0,dashCooldown:0,dashDir:{x:0,y:-1}};passive={active:false,time:0,snapshot:0,nextHp:450};t=0;spawn=0;shot=0;score=0;shake=0;updateHud()}
+function orb(x,y,r,alpha=1){
+ ctx.save();ctx.globalAlpha=alpha;
+ // five curved color sectors, kept as a clean spherical core
+ const grad=ctx.createRadialGradient(x-r*.35,y-r*.4,r*.05,x,y,r);
+ grad.addColorStop(0,'#ffffff');grad.addColorStop(.22,'#dceaff');grad.addColorStop(.72,'#7187b8');grad.addColorStop(1,'#1a2442');
+ ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=grad;ctx.fill();
+ ctx.save();ctx.beginPath();ctx.arc(x,y,r*.88,0,Math.PI*2);ctx.clip();
+ for(let i=0;i<5;i++){const a=-Math.PI/2+i*Math.PI*2/5;ctx.beginPath();ctx.moveTo(x,y);ctx.arc(x,y,r*.82,a,a+Math.PI*2/5+.025);ctx.closePath();ctx.fillStyle=colors[i];ctx.globalAlpha=alpha*.92;ctx.fill()}
+ ctx.restore();
+ ctx.globalAlpha=alpha;ctx.beginPath();ctx.arc(x,y,r*.82,0,Math.PI*2);ctx.strokeStyle='#e8f4ff';ctx.lineWidth=1.5;ctx.stroke();
+ ctx.beginPath();ctx.ellipse(x-r*.28,y-r*.4,r*.24,r*.12,-.5,0,Math.PI*2);ctx.fillStyle='#fff';ctx.globalAlpha=alpha*.75;ctx.fill();
+ ctx.restore();
+}
+function drawPlayableCharacterVisual(x,y,char,r,red=false,armor=0){
+ ctx.save();
+ if(red){const pulse=1+Math.sin(t*5)*.055;ctx.strokeStyle='rgba(255,35,68,.96)';ctx.lineWidth=3;ctx.shadowColor='#ff173d';ctx.shadowBlur=22;ctx.beginPath();ctx.arc(x,y,(r+13)*pulse,0,Math.PI*2);ctx.stroke();ctx.strokeStyle='rgba(255,70,95,.45)';ctx.lineWidth=1.4;ctx.beginPath();ctx.arc(x,y,r+18,0,Math.PI*2);ctx.stroke();}
+ if(char==='wind'){
+  const g=ctx.createRadialGradient(x-4,y-5,1,x,y,r+2);g.addColorStop(0,'#687b99');g.addColorStop(.4,'#151d2a');g.addColorStop(1,'#020407');ctx.fillStyle=g;ctx.shadowColor='#91a9ce';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  for(let i=0;i<2;i++){const a=t*(i?1.65:-1.45)+i*Math.PI;drawWindDragon(x+Math.cos(a)*25,y+Math.sin(a)*19,a+Math.PI/2,i);}
+ }else if(char==='rain'){
+  const g=ctx.createRadialGradient(x-4,y-5,1,x,y,r+2);g.addColorStop(0,'#fff');g.addColorStop(.35,'#a7d8ca');g.addColorStop(.72,'#1a2b2a');g.addColorStop(1,'#020708');ctx.fillStyle=g;ctx.shadowColor='#9affd6';ctx.shadowBlur=18;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+  for(let i=0;i<5;i++){const a=t*(i%2?1.5:-1.2)+i*Math.PI*2/5;drawRainDrop(x+Math.cos(a)*25,y+Math.sin(a)*20,11,i%2?'#f5fff9':'#151d1d',a+Math.PI/2);}
+  if(armor>0){ctx.strokeStyle='#63ff9d';ctx.lineWidth=3;ctx.shadowColor='#58ff9b';ctx.shadowBlur=22;ctx.beginPath();ctx.arc(x,y,r+13,0,Math.PI*2);ctx.stroke();}
+ }else{orb(x,y,r);}
+ ctx.restore();
+}
+function drawBoss(){
+ if(pveMode&&currentBoss==='pve'&&['five','wind','rain'].includes(pveEnemyType)){
+  drawPlayableCharacterVisual(boss.x,boss.y,pveEnemyType,12,true,pveEnemyArmor);
+  const bw=156,bh=7,bx=boss.x-bw/2,by=boss.y-42;ctx.save();ctx.shadowBlur=0;ctx.fillStyle='rgba(12,17,35,.92)';ctx.fillRect(bx-2,by-2,bw+4,bh+4);ctx.fillStyle='#49263b';ctx.fillRect(bx,by,bw,bh);ctx.fillStyle='#ff365e';ctx.fillRect(bx,by,bw*Math.max(0,boss.hp/boss.max),bh);ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillStyle='#ffd9e0';ctx.fillText((pveEnemyType==='wind'?'寂灭·风':pveEnemyType==='rain'?'万象转生·唤雨':'五行')+' · 对手',boss.x,by-7);ctx.restore();return;
+ }
+ const pulse=1+Math.sin(t*2)*.025;
+ // Boss body rotates; the HP bar is deliberately drawn after restoring the transform.
+ ctx.save();ctx.translate(boss.x,boss.y);ctx.scale(.78,.78);ctx.rotate(t*.18);
+ for(let i=0;i<3;i++){ctx.beginPath();ctx.arc(0,0,(boss.r+14+i*12)*pulse,0,Math.PI*2);ctx.strokeStyle=`rgba(${120+i*30},110,255,${.23-i*.045})`;ctx.lineWidth=2;ctx.stroke()}
+ for(let i=0;i<12;i++){let a=i*Math.PI/6;ctx.beginPath();ctx.moveTo(Math.cos(a)*48,Math.sin(a)*48);ctx.lineTo(Math.cos(a)*74,Math.sin(a)*74);ctx.strokeStyle='#a78bfa';ctx.lineWidth=3;ctx.stroke()}
+ const g=ctx.createRadialGradient(-18,-22,5,0,0,65);if(currentBoss==='kill'){g.addColorStop(0,'#fff0f6');g.addColorStop(.22,'#e94c78');g.addColorStop(.7,'#6d183e');g.addColorStop(1,'#210b20')}else if(currentBoss==='flame'){g.addColorStop(0,'#fff0bd');g.addColorStop(.22,'#ff9b38');g.addColorStop(.7,'#9c351b');g.addColorStop(1,'#35121b')}else{g.addColorStop(0,'#e4d8ff');g.addColorStop(.22,'#9276d8');g.addColorStop(.7,'#443d83');g.addColorStop(1,'#171b3c')}
+ ctx.beginPath();ctx.arc(0,0,57,0,Math.PI*2);ctx.fillStyle=g;ctx.fill();ctx.strokeStyle=currentBoss==='kill'?'#ff83a7':currentBoss==='flame'?'#ffb24f':'#c5a8ff';ctx.lineWidth=2;ctx.stroke();
+ ctx.beginPath();ctx.ellipse(0,4,27,12,0,0,Math.PI*2);ctx.fillStyle='#15162f';ctx.fill();
+ ctx.beginPath();ctx.arc(-11,2,4,0,Math.PI*2);ctx.arc(11,2,4,0,Math.PI*2);ctx.fillStyle=currentBoss==='flame'?'#fff0a0':'#ff779f';ctx.shadowColor=currentBoss==='kill'?'#ff2f70':currentBoss==='flame'?'#ff6b24':'#ff477f';ctx.shadowBlur=12;ctx.fill();
+ ctx.restore();
+ // Screen-aligned HP bar: never inherits the boss rotation or scale.
+ const bw=156,bh=7,bx=boss.x-bw/2,by=boss.y-66;
+ ctx.save();ctx.shadowBlur=0;
+ ctx.fillStyle='rgba(12,17,35,.92)';ctx.fillRect(bx-2,by-2,bw+4,bh+4);
+ ctx.fillStyle='#33263f';ctx.fillRect(bx,by,bw,bh);
+ const hpw=bw*Math.max(0,Math.min(1.5,boss.hp/boss.max));
+ const hg=ctx.createLinearGradient(bx,0,bx+bw,0);if(currentBoss==='flame'){hg.addColorStop(0,'#ffb13b');hg.addColorStop(1,'#ff4d1f')}else{hg.addColorStop(0,'#ff638d');hg.addColorStop(1,'#bd7bff')}
+ ctx.fillStyle=hg;ctx.fillRect(bx,by,hpw,bh);
+ ctx.font='10px sans-serif';ctx.textAlign='center';ctx.fillStyle='#e7dfff';ctx.fillText((currentBoss==='kill'?'戮灭·撒豆成兵':currentBoss==='flame'?'炎爆':currentBoss==='pve'?'机器人': '空碎')+' · '+Math.ceil(boss.hp/boss.max*100)+'%'+(currentBoss==='flame'||currentBoss==='kill'||currentBoss==='pve'?'':'  /  PHASE '+boss.phase),boss.x,by-7);
+ if(currentBoss==='flame'&&rockShield>0&&!bypassRock){ctx.fillStyle='rgba(8,12,24,.9)';ctx.fillRect(bx,by+12,bw,bh);ctx.fillStyle='#8feaff';ctx.fillRect(bx,by+12,bw*Math.min(1,rockShield/500),bh);ctx.font='9px sans-serif';ctx.fillStyle='#a9edff';ctx.fillText('岩盾 '+Math.ceil(rockShield),boss.x,by+31)}
+ ctx.restore();
+}
+function burst(x,y,color,n=8){for(let i=0;i<n;i++){let a=Math.random()*Math.PI*2,s=40+Math.random()*170;particles.push({x,y,vx:Math.cos(a)*s,vy:Math.sin(a)*s,life:.35+Math.random()*.45,color})}}
+function fanAttack(){
+ // Broad fan aimed at the player's current position.
+ const base=Math.atan2(player.y-boss.y,player.x-boss.x),count=13,spread=1.18;
+ for(let i=0;i<count;i++){const a=base-spread/2+spread*i/(count-1);bullets.push({x:boss.x,y:boss.y+34,vx:Math.cos(a)*205,vy:Math.sin(a)*205,r:4.5,color:'#ff719e'})}
+}
+function circleBarrage(){
+ const count=26,base=t*.35;
+ for(let i=0;i<count;i++){const a=base+i*Math.PI*2/count;bullets.push({x:boss.x,y:boss.y,vx:Math.cos(a)*165,vy:Math.sin(a)*165,r:4.2,color:'#b69cff'})}
+}
+function launchAirstrike(){
+ // Lock the player's location; the warning ring remains for two seconds.
+ groundEffects.push({x:player.x,y:player.y,r:66,time:2,max:2,type:'airstrike'});
+}
+function spawnMissilePair(){
+ for(let i=0;i<2;i++){const x=boss.x+(i===0?-22:22),y=boss.y+48;const a=Math.atan2(player.y-y,player.x-x);missiles.push({x,y,angle:a,speed:190,trackLeft:MISSILE_TRACK_RANGE,r:8,color:'#ffb45e'})}
+}
+function spawnMissileVolley(count){
+ for(let i=0;i<count;i++){const a=-Math.PI/2+i*Math.PI*2/count,x=boss.x+Math.cos(a)*34,y=boss.y+Math.sin(a)*34,aim=Math.atan2(player.y-y,player.x-x);missiles.push({x,y,angle:aim,speed:205,trackLeft:MISSILE_TRACK_RANGE,r:7,color:'#e7a4ff'})}
+}
+function healBoss(){boss.hp+=boss.max*.03;burst(boss.x,boss.y,'#83ffd2',16)}
+function startBreakSpace(){
+ breakSpace.active=true;breakSpace.time=2.1;breakSpace.warning=1.15;breakSpace.fired=false;breakSpace.anchors=[];
+ // 4 columns by 5 rows of anchors, spread across the whole arena.
+ for(let row=0;row<5;row++)for(let col=0;col<4;col++){
+  const jitterX=(Math.random()-.5)*24,jitterY=(Math.random()-.5)*24;
+  breakSpace.anchors.push({x:72+col*132+jitterX,y:210+row*145+jitterY,phase:Math.random()*Math.PI*2});
+ }
+ // Break Space no longer suppresses or cancels player damage.
+ burst(boss.x,boss.y,'#a78bfa',30);shake=10;
+}
+function fireBreakSpace(){
+ for(const anchor of breakSpace.anchors){
+  burst(anchor.x,anchor.y,'#9b8cff',7);
+  const offset=Math.random()*Math.PI*2;
+  for(let i=0;i<30;i++){
+   const a=offset+i*Math.PI*2/30,speed=175+(i%3)*18;
+   bullets.push({x:anchor.x,y:anchor.y,vx:Math.cos(a)*speed,vy:Math.sin(a)*speed,r:4.1,color:'#a58cff'});
+  }
+ }
+ breakSpace.fired=true;
+}
+function spawnPlayerDagger(kind,damage,color,trackMultiplier=1,angleOffset=0){
+ const a=Math.atan2(boss.y-player.y,boss.x-player.x)+angleOffset;
+ playerDaggers.push({x:player.x,y:player.y,angle:a,speed:470,trackLeft:MISSILE_TRACK_RANGE*trackMultiplier,r:6,damage,color,kind,dead:false});
+}
+function castE(){
+ if(eCooldown>0)return;
+ if(activeCharacter()==='rain'){if(rainArmor>0)return;eCooldown=0;rainArmor=75;rainArmorRegen=1;burst(player.x,player.y,'#70ffae',34);return;}
+ eCooldown=playerCooldown(activeCharacter()==='wind'?5:10);
+ if(activeCharacter()==='wind'){if(pveEnemyContext)pveEnemyConsumeIncoming=true;const count=bullets.length+missiles.length;for(const b of bullets){const a=Math.atan2(boss.y-b.y,boss.x-b.x);playerDaggers.push({x:b.x,y:b.y,angle:a,speed:520,trackLeft:MISSILE_TRACK_RANGE*2,r:5,damage:playerDamage(12),color:'#9beaff',kind:'wind-gust',dead:false});}for(const m of missiles){const a=Math.atan2(boss.y-m.y,boss.x-m.x);playerDaggers.push({x:m.x,y:m.y,angle:a,speed:520,trackLeft:MISSILE_TRACK_RANGE*2,r:6,damage:playerDamage(12),color:'#9beaff',kind:'wind-gust',dead:false});}bullets=[];missiles=[];burst(player.x,player.y,'#9beaff',38);if(!count)burst(boss.x,boss.y,'#9beaff',8);return;}
+ for(let i=0;i<5;i++)spawnPlayerDagger('e',playerDamage(50),'#8df6ff',1,(i-2)*.11);
+ burst(player.x,player.y,'#8df6ff',18);
+}
+function castQ(){
+ if(activeCharacter()==='rain'){if(qCharge<100||rainQState)return;if(pveEnemyContext)pveEnemyConsumeIncoming=true;qCharge=0;rainQState={phase:'intro',elapsed:0};return;}
+ if(activeCharacter()==='wind'){if(qCharge<100)return;qCharge=0;windFreezeTime=10;windCallState={time:1.1,done:false};for(let i=0;i<2;i++){const a=Math.atan2(boss.y-player.y,boss.x-player.x)+(i?-.18:.18);playerDaggers.push({x:player.x+(i?12:-12),y:player.y,angle:a,speed:600,trackLeft:MISSILE_TRACK_RANGE*100,r:11,damage:playerDamage(i?20000:30000),color:i?'#53627a':'#c4d5e8',kind:i?'wind-dragon-armor':'wind-dragon-burn',dead:false,dragon:i});}burst(player.x,player.y,'#9bb7d6',48);return;}
+ if(qCharge<100)return;
+ qCharge=0;
+ const elements=[['gold',0,'#ffd34e'],['wood',200,'#65df91'],['water',0,'#65caff'],['fire',0,'#ff713d'],['earth',0,'#c5a27a']];
+ elements.forEach(([kind,damage,color],i)=>spawnPlayerDagger(kind,playerDamage(damage),color,3,(i-2)*.13));
+ burst(player.x,player.y,'#f4d879',30);
+}
+function reflectEnemyProjectiles(){
+ if(pveEnemyContext)pveEnemyConsumeIncoming=true;
+ const reflected=[];
+ for(const b of bullets)reflected.push({x:b.x,y:b.y,angle:Math.atan2(boss.y-b.y,boss.x-b.x),speed:430,trackLeft:MISSILE_TRACK_RANGE*.1,r:5,damage:playerDamage(10),color:'#65caff',kind:'water-reflect',dead:false});
+ for(const m of missiles)reflected.push({x:m.x,y:m.y,angle:Math.atan2(boss.y-m.y,boss.x-m.x),speed:450,trackLeft:MISSILE_TRACK_RANGE*.1,r:6,damage:playerDamage(16),color:'#65caff',kind:'water-reflect',dead:false});
+ bullets=[];missiles=[];playerDaggers.push(...reflected);
+ burst(boss.x,boss.y,'#65caff',24);
+}
+function applyElement(kind,woodDamage=200){
+ if(kind==='gold'){if(pveEnemyContext)pveEnemyCombat.freeze=Math.max(pveEnemyCombat.freeze||0,2);else bossFreeze=Math.max(bossFreeze,2);burst(boss.x,boss.y,'#ffd34e',22);}
+ if(kind==='wood'){damageBoss(pveEnemyContext?playerDamage(woodDamage):woodDamage,false);burst(boss.x,boss.y,'#65df91',20);}
+ if(kind==='water')reflectEnemyProjectiles();
+ if(kind==='fire'){if(currentBoss==='flame'){burst(boss.x,boss.y,'#ff9a38',14);return;}burnTime=10;burnTick=1;burst(boss.x,boss.y,'#ff713d',24);}
+ if(kind==='earth'){if(pveEnemyContext){pveEnemyCombat.earthShield=3;pveEnemyCombat.earthStored=0;}else{earthShield=3;earthStored=0;}burst(boss.x,boss.y,'#c5a27a',26);}
+}
+function updatePlayerDaggers(dt){
+ for(const d of playerDaggers){
+  if(d.absolute){d.angle=Math.atan2(boss.y-d.y,boss.x-d.x);}else if(d.trackLeft>0){const target=Math.atan2(boss.y-d.y,boss.x-d.x);let delta=Math.atan2(Math.sin(target-d.angle),Math.cos(target-d.angle));d.angle+=Math.max(-3.1*dt,Math.min(3.1*dt,delta));d.trackLeft=Math.max(0,d.trackLeft-d.speed*dt);}
+  d.x+=Math.cos(d.angle)*d.speed*dt;d.y+=Math.sin(d.angle)*d.speed*dt;
+  particles.push({x:d.x,y:d.y,vx:-Math.cos(d.angle)*24+(Math.random()-.5)*16,vy:-Math.sin(d.angle)*24+(Math.random()-.5)*16,life:.22,color:d.color});
+  if(Math.hypot(d.x-boss.x,d.y-boss.y)<boss.r+8&&(!pveEnemyContext||boss.inv<=0)){
+   if(d.kind==='e')damageBoss(d.damage,true);
+   else if(d.kind==='wind-gust'){damageBoss(d.damage,true);d.dead=true;}
+   else if(d.kind==='wind-dragon-burn'){if(currentBoss!=='flame'){windBurnTime=10;windBurnTick=1;}burst(boss.x,boss.y,currentBoss==='flame'?'#ff9a38':'#ff9a63',36);d.dead=true;}
+   else if(d.kind==='wind-dragon-armor'){damageBoss(d.damage,false,true,true);burst(boss.x,boss.y,'#c4d5e8',42);d.dead=true;}
+   else if(d.kind==='water-reflect')damageBoss(d.damage*(currentBoss==='flame'?2:1),false);
+   else if(d.kind==='wood')applyElement('wood',d.damage);
+   else if(d.kind==='rain-ultimate'){damageBoss(d.damage,false,true,true);burst(boss.x,boss.y,'#b9ffe5',12);for(let i=0;i<5;i++){const a=i*Math.PI*2/5;const sx=boss.x+Math.cos(a)*(boss.r+65),sy=boss.y+Math.sin(a)*(boss.r+65);playerDaggers.push({x:sx,y:sy,angle:Math.atan2(boss.y-sy,boss.x-sx),speed:560,trackLeft:1e9,r:4.5,damage:playerDamage(20),color:i%2?'#f5fff9':'#151d1d',kind:'rain-small',dead:false,absolute:true});}d.dead=true;}
+   else if(d.kind==='rain-basic'||d.kind==='rain-small'){damageBoss(d.damage,true);burst(boss.x,boss.y,d.color,d.kind==='rain-small'?2:5);d.dead=true;}
+   else applyElement(d.kind);
+   if(d.kind!=='rain-ultimate')d.dead=true;
+  }
+  if(d.x<-60||d.x>W+60||d.y<-60||d.y>H+60)d.dead=true;
+ }
+ playerDaggers=playerDaggers.filter(d=>!d.dead);if(particles.length>7000)particles.splice(0,particles.length-7000);
+ if(rainQState?.phase==='projectiles'&&!playerDaggers.some(d=>d.kind==='rain-ultimate'||d.kind==='rain-small')){rainQState=null;rainNightTime=30;rainNightTick=1;}
+}
+
+function hurtPlayer(amount){if(pveMode)amount*=2;if(killPlayerArmor>0){const absorbed=Math.min(killPlayerArmor,amount);killPlayerArmor-=absorbed;amount-=absorbed;}if(activeCharacter()==='rain'&&rainArmor>0){const absorbed=Math.min(rainArmor,amount);rainArmor-=absorbed;amount-=absorbed;if(rainArmor<=0){rainArmor=0;rainArmorRegen=0;eCooldown=playerCooldown(5);burst(player.x,player.y,'#78ffb1',24);}}if(amount>0)player.hp-=amount;}
+function releaseRainProjectiles(){const incoming=[...bullets.map(b=>({x:b.x,y:b.y,color:b.color})),...missiles.map(m=>({x:m.x,y:m.y,color:'#c7fff0'}))];bullets=[];missiles=[];for(const b of incoming){playerDaggers.push({x:b.x,y:b.y,angle:Math.atan2(boss.y-b.y,boss.x-b.x),speed:900,trackLeft:1e9,r:8,damage:pveEnemyContext?4000:2000,color:'#baffdf',kind:'rain-ultimate',dead:false,absolute:true});}rainQState={phase:'projectiles'};if(!incoming.length){rainQState=null;rainNightTime=30;rainNightTick=1;}}
+
+function enterBossPhase(){
+ const next=boss.hp<=boss.max*.30?4:boss.hp<=boss.max*.50?3:boss.hp<=boss.max*.75?2:1;
+ if(next<=boss.phase)return;
+ boss.phase=next;
+ if(next===3){passive.nextHp=boss.hp-boss.max*.05;missiles=[];spawnMissilePair();}
+ if(next===4){passive.active=false;passive.time=0;missiles=[];skillTimers.air=Math.min(skillTimers.air,bossCooldown(3.2,.5));skillTimers.circle=bossCooldown(2.5,.5);skillTimers.heal=bossCooldown(10,.5);}
+}
+function startPassive(){
+ passive.active=true;passive.time=10;passive.snapshot=boss.hp;passive.playerSnapshot={x:player.x,y:player.y};
+ passive.nextHp-=boss.max*.05;
+ burst(boss.x,boss.y,'#d6a4ff',34);shake=12;
+}
+function damageBoss(amount,charge=true,bypassEarth=false,bypassRock=false){
+  if(currentBoss==='pve'&&pveMode&&!pveEnemyContext&&pveEnemyCombat.dashShield>0)return;
+  if(earthShield>0&&!bypassEarth){earthStored+=amount;return;}
+  if(currentBoss==='pve'&&pveMode&&!pveEnemyContext&&pveEnemyCombat.earthShield>0&&!bypassEarth){pveEnemyCombat.earthStored+=amount;return;}
+  if(currentBoss==='pve'&&pveMode&&pveEnemyType==='rain'&&!pveEnemyContext&&pveEnemyArmor>0){const absorbed=Math.min(pveEnemyArmor,amount);pveEnemyArmor-=absorbed;amount-=absorbed;if(pveEnemyArmor<=0){pveEnemyArmor=0;pveEnemyCombat.eCooldown=5*(1-Math.min(20,(roster[pveEnemyType+'Upgrade']||{}).cool||0)*.025);pveEnemyCombat.rainArmorRegen=0;burst(boss.x,boss.y,'#ff718d',22);}if(amount<=0)return;}
+  if(currentBoss==='kill'){if(killInvulnerable>0)return;const now=t;killDamage1=killDamage1.filter(x=>now-x.time<1);killDamage5=killDamage5.filter(x=>now-x.time<5);const sum1=killDamage1.reduce((a,x)=>a+x.amount,0);amount=Math.min(amount,Math.max(0,100000-sum1));if(amount<=0)return;killDamage1.push({time:now,amount});killDamage5.push({time:now,amount});const sum5=killDamage5.reduce((a,x)=>a+x.amount,0);if(sum5>150000&&killEnrage<=0){killEnrage=5;killInvulnerable=5;boss.hp=Math.min(boss.max,boss.hp+30000);skillTimers.fan=skillTimers.air=skillTimers.circle=skillTimers.heal=.05;killSkill1=killSkill2=killSkill3=killUlt=.05;burst(boss.x,boss.y,'#ff4c79',65);shake=22;}}
+  if(currentBoss==='flame'&&rockShield>0&&!bypassRock){const absorbed=Math.min(rockShield,amount);rockShield-=absorbed;amount-=absorbed;if(amount<=0){burst(boss.x,boss.y,'#8feaff',3);return;}}
+  if(charge&&windFreezeTime<=0)qCharge=Math.min(100,qCharge+amount/(activeCharacter()==='rain'?5:2));
+  boss.hp=Math.max(0,boss.hp-amount);
+  if(currentBoss!=='flame'&&currentBoss!=='kill'){enterBossPhase();if(boss.phase===3&&!passive.active&&boss.hp<=passive.nextHp&&boss.hp>boss.max*.30)startPassive();}
+}
+function updateBossSkills(dt){
+ if(bossFreeze>0)return;
+ if(currentBoss==='pve'&&pveMode){updatePveBot(dt);return;}
+ if(currentBoss==='kill'){updateKillBoss(dt);return;}
+ if(currentBoss==='flame'){
+  if(bossFreeze>0)return;
+  // Inherited common attacks: broad fan, airstrike, circular barrage and healing; no Kongsui-only Break Space or phase transitions.
+  skillTimers.fan-=dt;if(skillTimers.fan<=0){fanAttack();skillTimers.fan=bossCooldown(.95,.5)}
+  skillTimers.air-=dt;if(skillTimers.air<=0){launchAirstrike();skillTimers.air=bossCooldown(6.4,.5)}
+  skillTimers.circle-=dt;if(skillTimers.circle<=0){circleBarrage();skillTimers.circle=bossCooldown(4.5,.5)}
+  skillTimers.heal-=dt;if(skillTimers.heal<=0){healBoss();skillTimers.heal=bossCooldown(5,.5)}
+  flameMissileTimer-=dt;if(flameMissileTimer<=0){for(let i=0;i<3;i++){const a=Math.atan2(player.y-boss.y,player.x-boss.x)+(i-1)*.12;missiles.push({x:boss.x+(i-1)*15,y:boss.y+45,angle:a,speed:205,trackLeft:MISSILE_TRACK_RANGE*5,r:7,color:'#ff9b42'})}flameMissileTimer=bossCooldown(.5,.1)}
+  flameRingTimer-=dt;if(flameRingTimer<=0){const count=100,offset=Math.random()*Math.PI*2;for(let i=0;i<count;i++){const a=offset+i*Math.PI*2/count;bullets.push({x:boss.x,y:boss.y,vx:Math.cos(a)*145,vy:Math.sin(a)*145,r:3.5,color:'#ff8a36'})}flameRingTimer=bossCooldown(1,.1)}
+  rockShieldTimer-=dt;if(rockShieldTimer<=0){rockShield+=100;burst(boss.x,boss.y,'#8feaff',22);rockShieldTimer=bossCooldown(20,.5)}
+  laserTimer-=dt;if(laserTimer<=0&&!laserWarning){const x1=boss.x,y1=boss.y+42,x2=player.x,y2=player.y;laserWarning={x1,y1,x2,y2,time:.5};laserTimer=bossCooldown(5,.5)}
+  if(laserWarning){laserWarning.time-=dt;if(laserWarning.time<=0){const L= Math.hypot(laserWarning.x2-laserWarning.x1,laserWarning.y2-laserWarning.y1)||1;const u=Math.max(0,Math.min(1,((player.x-laserWarning.x1)*(laserWarning.x2-laserWarning.x1)+(player.y-laserWarning.y1)*(laserWarning.y2-laserWarning.y1))/(L*L)));const px=laserWarning.x1+u*(laserWarning.x2-laserWarning.x1),py=laserWarning.y1+u*(laserWarning.y2-laserWarning.y1);if(Math.hypot(player.x-px,player.y-py)<player.r+13&&player.inv<=0&&dashShield<=0){hurtPlayer(bossAttackDamage(32));player.inv=.8;shake=16;burst(player.x,player.y,'#ff6a32',24)}burst(laserWarning.x2,laserWarning.y2,'#ff8b3d',18);laserWarning=null}}
+  ultimateTimer-=dt;if(ultimateTimer<=0&&!ultimateState){ultimateState={active:true,time:5,duration:5,exploded:false};shake=14;}
+  if(ultimateState){ultimateState.time-=dt;if(ultimateState.time<=0&&!ultimateState.exploded){ultimateState.exploded=true;blackhole={x:W/2,y:H/2,time:.9,r:210};if(Math.hypot(player.x-blackhole.x,player.y-blackhole.y)<blackhole.r){playerStun=3;hurtPlayer(bossAttackDamage(22));player.inv=.8;burst(player.x,player.y,'#17101d',38)}else{burst(W/2,H/2,'#16101f',70)}ultimateState=null;ultimateTimer=30;}}
+  return;
+ }
+ enterBossPhase();
+ if(bossFreeze>0)return;
+ if(!breakSpace.active){
+  breakSpace.cooldown-=dt;
+  if(breakSpace.cooldown<=0){breakSpace.cooldown=bossCooldown(20,1);startBreakSpace();}
+ }
+ // Phase 1-3 basic attacks. Phase 4 deliberately has no basic attack.
+ if(boss.phase<=2||(boss.phase===3&&missiles.length>0)){
+  skillTimers.fan-=dt;
+  if(skillTimers.fan<=0){fanAttack();skillTimers.fan=bossCooldown(boss.phase===1?.95:.82,.35);}
+ }
+ // Yellow ground marker -> explosion after exactly two seconds.
+ skillTimers.air-=dt;
+ if(skillTimers.air<=0){launchAirstrike();skillTimers.air=bossCooldown(boss.phase===4?3.2:6.4,.5);}
+ // Circular barrage appears from phase 2 onward.
+ if(boss.phase>=2){skillTimers.circle-=dt;if(skillTimers.circle<=0){circleBarrage();skillTimers.circle=bossCooldown(boss.phase===4?2+Math.random():4+Math.random()*2,.5);}}
+ // Healing has no upper cap. The phase never downgrades after healing.
+ if(boss.phase>=2&&!passive.active){skillTimers.heal-=dt;if(skillTimers.heal<=0){healBoss();skillTimers.heal=bossCooldown(boss.phase===4?10:5,.5);}}
+ if(boss.phase===3){if(missiles.length===0)spawnMissilePair();}
+}
+ function updateKillBoss(dt){
+  if(bossFreeze>0)return;
+  if(killEnrage>0)killEnrage=Math.max(0,killEnrage-dt);if(killInvulnerable>0)killInvulnerable=Math.max(0,killInvulnerable-dt);
+  killSkill1-=dt;killSkill2-=dt;killSkill3-=dt;killUlt-=dt;
+  const haste=killEnrage>0?.05:killChaos>0?.2:1;
+  // Inherited ordinary attacks from 空碎 and 炎爆; their ultimate attacks are intentionally excluded.
+  skillTimers.fan-=dt* (haste<1?1/haste:1);if(skillTimers.fan<=0){fanAttack();skillTimers.fan=Math.max(.05,bossCooldown(.95,.05)*haste);}
+  skillTimers.air-=dt*(haste<1?1/haste:1);if(skillTimers.air<=0){launchAirstrike();skillTimers.air=Math.max(.05,bossCooldown(6.4,.05)*haste);}
+  skillTimers.circle-=dt*(haste<1?1/haste:1);if(skillTimers.circle<=0){circleBarrage();skillTimers.circle=Math.max(.05,bossCooldown(4.5,.05)*haste);}
+  skillTimers.heal-=dt*(haste<1?1/haste:1);if(skillTimers.heal<=0){healBoss();skillTimers.heal=Math.max(.05,bossCooldown(5,.05)*haste);}
+  // 30 high-pursuit projectiles every 0.3s.
+  flameMissileTimer-=dt*(haste<1?1/haste:1);if(flameMissileTimer<=0){spawnMissileVolley(30);for(const m of missiles.slice(-30))m.trackLeft=MISSILE_TRACK_RANGE*5;flameMissileTimer=Math.max(.05,.3*haste);}
+  flameRingTimer-=dt*(haste<1?1/haste:1);if(flameRingTimer<=0){const n=100,o=Math.random()*Math.PI*2;for(let i=0;i<n;i++){const a=o+i*Math.PI*2/n;bullets.push({x:boss.x,y:boss.y,vx:Math.cos(a)*145,vy:Math.sin(a)*145,r:3.5,color:'#ff8a36'});}flameRingTimer=Math.max(.05,1*haste);}
+  rockShieldTimer-=dt*(haste<1?1/haste:1);if(rockShieldTimer<=0){rockShield+=100;rockShieldTimer=20*haste;}
+  laserTimer-=dt*(haste<1?1/haste:1);if(laserTimer<=0&&!laserWarning){laserWarning={x1:boss.x,y1:boss.y+42,x2:player.x,y2:player.y,time:.5};laserTimer=5*haste;}
+  if(laserWarning){laserWarning.time-=dt;if(laserWarning.time<=0){if(Math.hypot(player.x-laserWarning.x2,player.y-laserWarning.y2)<28&&player.inv<=0&&dashShield<=0){hurtPlayer(bossAttackDamage(32));player.inv=.8;}burst(laserWarning.x2,laserWarning.y2,'#ff8b3d',18);laserWarning=null;}}
+  // 戮灭不继承空碎的破空大招；不启动破空领域。
+  breakSpace.active=false;breakSpace.anchors=[];
+  // 劫雷：自损、延迟回疗、锁定玩家位置后落雷；冲刺仍可用。
+  if(killSkill1<=0){boss.hp=Math.max(1,boss.hp-20000);killDelayedHeals.push({time:10,amount:15000});const x=player.x,y=player.y;groundEffects.push({x,y,r:42,time:0,max:0,type:'kill-thunder',damage:80});burst(x,y,'#fff18a',26);killSkill1=killEnrage>0?.05:20*haste;burst(boss.x,boss.y,'#fff18a',18);}
+  if(killSkill2<=0){killDisorder=5;killRestoreTimer=10;killSkill2=killEnrage>0?.05:30*haste;killRandomTimer=0;}
+  if(killDisorder>0){killDisorder=Math.max(0,killDisorder-dt);}if(killMinionDisorder>0)killMinionDisorder=Math.max(0,killMinionDisorder-dt);
+  if(killRestoreTimer>0){killRestoreTimer-=dt;if(killRestoreTimer<=0){player.hp=activeCharacter()==='wind'?50:100;killPlayerArmor=200;burst(player.x,player.y,'#8fffe0',40);}}
+  if(killSkill3<=0){killChaos=10;skillTimers.fan=skillTimers.air=skillTimers.circle=skillTimers.heal=.05;flameMissileTimer=.05;flameRingTimer=.05;laserTimer=.05;killSkill1=killSkill2=killUlt=.05;killSkill3=killEnrage>0?.05:60;}
+  if(killChaos>0){killChaos=Math.max(0,killChaos-dt);if(killChaos===0){boss.y=150;}}
+  if(killUlt<=0){const count=Math.min(10,10-killMinions.length);for(let i=0;i<count;i++){const a=i*Math.PI*2/Math.max(1,count);killMinions.push({x:boss.x+Math.cos(a)*85,y:boss.y+Math.sin(a)*65,fire:.8,angle:a,skill:1.2});}killChaos=Math.max(killChaos,10);killSkill3=Math.max(.05,killSkill3);killUlt=killEnrage>0?.05:120;burst(boss.x,boss.y,'#ff4778',Math.min(150,count*3));}
+  for(const h of killDelayedHeals){h.time-=dt;if(h.time<=0){boss.hp=Math.min(boss.max,boss.hp+h.amount);h.done=true;burst(boss.x,boss.y,'#83ffd2',12);}}killDelayedHeals=killDelayedHeals.filter(h=>!h.done);
+  // 分身只做缓慢环绕移动，并周期性释放一次简单的三连技能，不再刷屏轰炸。
+  for(const m of killMinions){m.skill-=dt;m.angle+=dt*.45;const tx=boss.x+Math.cos(m.angle)*105,ty=boss.y+Math.sin(m.angle)*72;m.x+=(tx-m.x)*Math.min(1,dt*1.8);m.y+=(ty-m.y)*Math.min(1,dt*1.8);if(m.skill<=0){const a=Math.atan2(player.y-m.y,player.x-m.x);for(let j=-1;j<=1;j++){const q=a+j*.13;bullets.push({x:m.x,y:m.y,vx:Math.cos(q)*190,vy:Math.sin(q)*190,r:3.5,color:'#ff8eae',damage:5});}m.skill=1.2;}}
+  if(killChaos>0){killRandomTimer-=dt;if(killRandomTimer<=0){killRandomDir={x:Math.random()*2-1,y:Math.random()*2-1};const l=Math.hypot(killRandomDir.x,killRandomDir.y)||1;killRandomDir.x/=l;killRandomDir.y/=l;killRandomTimer=.25;}boss.x=Math.max(65,Math.min(W-65,boss.x+killRandomDir.x*280*dt));boss.y=Math.max(155,Math.min(H-170,boss.y+killRandomDir.y*280*dt));}
+  else {boss.x=270+Math.sin(t*.72)*165;boss.y=150;}
+ }
+ function withPveEnemyContext(fn){
+  const save={player,boss,bullets,shots,missiles,playerDaggers,eCooldown,qCharge,windCallState,windBurnTime,windBurnTick,windFreezeTime,bossFreeze,burnTime,burnTick,earthShield,earthStored,rainArmor,rainArmorRegen,rainQState,rainNightTime,rainNightTick,playerStun,dashTime,dashShield,dashCooldown,dashDir,lastMoveDir,mouseX:mouse.x,mouseY:mouse.y,character:combatCharacterOverride};
+  const human=player,enemy=boss;
+  // Swap the same actor slots used by player skills: the AI becomes the caster and the human becomes its target.
+  player=enemy;boss=human;combatCharacterOverride=pveEnemyType;pveEnemyContext=true;
+  eCooldown=pveEnemyCombat.eCooldown;qCharge=pveEnemyCombat.qCharge;playerStun=0;
+  rainArmor=pveEnemyArmor;rainArmorRegen=pveEnemyCombat.rainArmorRegen;rainQState=pveEnemyCombat.rainQState;windCallState=pveEnemyCombat.windCallState;
+  rainNightTime=pveEnemyCombat.rainNightTime;rainNightTick=pveEnemyCombat.rainNightTick;
+  windBurnTime=pveEnemyCombat.windBurnTime;windBurnTick=pveEnemyCombat.windBurnTick;
+  burnTime=pveEnemyCombat.burnTime;burnTick=pveEnemyCombat.burnTick;
+  // Keep the human target's Earth shield globals intact; the AI's shield lives in pveEnemyCombat.
+  // The AI's projectile collections are independent; incoming player projectiles are exposed to the native skill code.
+  const humanShots=save.shots,humanDaggers=save.playerDaggers;pveEnemyConsumeIncoming=false;
+  bullets=humanShots.map(q=>({x:q.x,y:q.y,vx:q.vx||0,vy:q.vy||0,r:q.r||3,color:'#9beaff',damage:q.damage||5}));
+  missiles=humanDaggers.map(q=>({x:q.x,y:q.y,angle:q.angle||0,speed:q.speed||470,trackLeft:q.trackLeft||0,r:q.r||5,color:q.color||'#9beaff',damage:q.damage||10}));
+  shots=pveEnemyCombat.shots;playerDaggers=pveEnemyCombat.daggers;
+  mouse.x=human.x;mouse.y=human.y;
+  try{fn(human,enemy,humanShots,humanDaggers);}finally{
+   pveEnemyCombat.shots=shots;pveEnemyCombat.daggers=playerDaggers;
+   pveEnemyCombat.eCooldown=eCooldown;pveEnemyCombat.qCharge=qCharge;pveEnemyCombat.freeze=Math.max(pveEnemyCombat.freeze||0,windFreezeTime||0);pveEnemyCombat.windCallState=windCallState;
+   pveEnemyArmor=rainArmor;pveEnemyCombat.rainArmorRegen=rainArmorRegen;pveEnemyCombat.rainQState=rainQState;
+   pveEnemyCombat.rainNightTime=rainNightTime;pveEnemyCombat.rainNightTick=rainNightTick;
+   pveEnemyCombat.windBurnTime=windBurnTime;pveEnemyCombat.windBurnTick=windBurnTick;
+   pveEnemyCombat.burnTime=burnTime;pveEnemyCombat.burnTick=burnTick;
+   player=save.player;boss=save.boss;bullets=save.bullets;shots=save.shots;missiles=save.missiles;playerDaggers=save.playerDaggers;
+   eCooldown=save.eCooldown;qCharge=save.qCharge;windCallState=save.windCallState;windBurnTime=save.windBurnTime;windBurnTick=save.windBurnTick;windFreezeTime=save.windFreezeTime;bossFreeze=save.bossFreeze;burnTime=save.burnTime;burnTick=save.burnTick;earthShield=save.earthShield;earthStored=save.earthStored;rainArmor=save.rainArmor;rainArmorRegen=save.rainArmorRegen;rainQState=save.rainQState;rainNightTime=save.rainNightTime;rainNightTick=save.rainNightTick;playerStun=save.playerStun;dashTime=save.dashTime;dashShield=save.dashShield;dashCooldown=save.dashCooldown;dashDir=save.dashDir;lastMoveDir=save.lastMoveDir;mouse.x=save.mouseX;mouse.y=save.mouseY;combatCharacterOverride=save.character;pveEnemyContext=false;if(pveEnemyCombat.freeze>0)playerStun=Math.max(playerStun,pveEnemyCombat.freeze);
+  }
+ }
+ function updatePveEnemyNative(dt){
+  const ch=pveEnemyType;
+  pveEnemyCombat.freeze=Math.max(0,(pveEnemyCombat.freeze||0)-dt);pveEnemyCombat.dashTime=Math.max(0,(pveEnemyCombat.dashTime||0)-dt);pveEnemyCombat.dashShield=Math.max(0,(pveEnemyCombat.dashShield||0)-dt);pveEnemyCombat.dashCooldown=Math.max(0,(pveEnemyCombat.dashCooldown||0)-dt);
+  pveEnemyCombat.shot=Math.max(0,pveEnemyCombat.shot-dt);
+  pveEnemyCombat.eCooldown=Math.max(0,pveEnemyCombat.eCooldown-dt);if(pveEnemyCombat.windCallState){pveEnemyCombat.windCallState.time-=dt;if(pveEnemyCombat.windCallState.time<=0)pveEnemyCombat.windCallState=null;}
+  if(ch==='rain'&&pveEnemyArmor>0){pveEnemyCombat.rainArmorRegen-=dt;if(pveEnemyCombat.rainArmorRegen<=0){boss.hp=Math.min(boss.max,boss.hp+2);pveEnemyCombat.rainArmorRegen+=1;}}
+  if(pveEnemyCombat.earthShield>0){pveEnemyCombat.earthShield=Math.max(0,pveEnemyCombat.earthShield-dt);if(pveEnemyCombat.earthShield===0&&pveEnemyCombat.earthStored>0){const stored=pveEnemyCombat.earthStored;pveEnemyCombat.earthStored=0;withPveEnemyContext(()=>damageBoss(playerDamage(stored*10),false,true));}}
+  // Native character skill cadence: call the exact player's basic/E/Q implementations.
+  const canAttack=true;
+  withPveEnemyContext((human,enemy,humanShots,humanDaggers)=>{
+   if(canAttack&&pveEnemyCombat.shot<=0){playerFire();pveEnemyCombat.shot=ch==='rain'?.05:.07;}
+   const nearIncoming=humanShots.some(q=>Math.hypot(q.x-enemy.x,q.y-enemy.y)<250)||humanDaggers.some(q=>Math.hypot(q.x-enemy.x,q.y-enemy.y)<280);
+   if(ch==='rain'){
+    if(pveEnemyCombat.eCooldown<=0&&pveEnemyArmor<=0)castE();
+   }else if(pveEnemyCombat.eCooldown<=0&&(ch==='five'||(ch==='wind'&&nearIncoming)))castE();
+   if(pveEnemyCombat.qCharge>=100){
+    const oldRain=pveEnemyCombat.rainQState;
+    castQ();
+    if(ch==='rain'&&pveEnemyCombat.rainQState&&!oldRain){pveEnemyCombat.rainQState.elapsed=0;}
+   }
+   // The same player projectile updater resolves all native E/Q projectiles against the swapped human target.
+   if(pveEnemyCombat.rainQState?.phase==='intro'){
+    pveEnemyCombat.rainQState.elapsed=(pveEnemyCombat.rainQState.elapsed||0)+dt;
+    if(pveEnemyCombat.rainQState.elapsed>=1.5){releaseRainProjectiles();pveEnemyConsumeIncoming=true;}
+   }
+   // Native basic shots, same velocity and collision size as player shots.
+   for(const q of shots){q.x+=q.vx*dt;q.y+=q.vy*dt;if(Math.hypot(q.x-boss.x,q.y-boss.y)<boss.r+5&&boss.inv<=0){damageBoss(q.damage||5,true);boss.inv=.45;q.dead=true;burst(boss.x,boss.y,'#ff668c',3);}}
+   shots=shots.filter(q=>!q.dead&&q.x>-30&&q.x<W+30&&q.y>-30&&q.y<H+30);
+   if(playerStun<=0)updatePlayerDaggers(dt);
+   if(pveEnemyConsumeIncoming){humanShots.length=0;humanDaggers.length=0;}
+   if(ch!=='flame'&&windBurnTime>0){windBurnTime-=dt;windBurnTick-=dt;if(windBurnTick<=0&&windBurnTime>=0){damageBoss(playerDamage(3000),false);windBurnTick+=1;}}
+   if(rainNightTime>0){rainNightTime=Math.max(0,rainNightTime-dt);rainNightTick-=dt;if(rainNightTick<=0&&rainNightTime>0){damageBoss(playerDamage(200),false,true,true);rainNightTick+=1;}}
+   if(burnTime>0){burnTime-=dt;burnTick-=dt;if(burnTick<=0&&burnTime>=0){damageBoss(playerDamage(20),false);burnTick+=1;}}
+  });
+ }
+ function updatePveBot(dt){
+  if(!pveMode)return;
+  // 3x movement, full-arena pursuit and 2x threat-response sensitivity.
+  const dx=player.x-boss.x,dy=player.y-boss.y,dist=Math.hypot(dx,dy)||1,nx=dx/dist,ny=dy/dist;
+  let mx=0,my=0;
+  if(dist>235){mx+=nx;my+=ny;}else if(dist<135){mx-=nx*1.1;my-=ny*1.1;}
+  const orbit=pveEnemyOrbit||1;mx+=-ny*orbit*.8;my+=nx*orbit*.8;
+  let dodgeX=0,dodgeY=0;
+  for(const q of shots){const vx=boss.x-q.x,vy=boss.y-q.y,l=Math.hypot(vx,vy)||1;if(l<145){dodgeX+=-vy/l;dodgeY+=vx/l;}}
+  for(const q of playerDaggers){const vx=boss.x-q.x,vy=boss.y-q.y,l=Math.hypot(vx,vy)||1;if(l<165){dodgeX+=-vy/l;dodgeY+=vx/l;}}
+  mx+=dodgeX*2.2;my+=dodgeY*2.2;
+  if(Math.random()<dt*.48)pveEnemyOrbit=-orbit;
+  const ml=Math.hypot(mx,my)||1;mx/=ml;my/=ml;
+  // The universal Space dash is also mirrored: 0.5s duration, 1s cooldown, 0.2s invulnerability.
+  const threatClose=dist<185||Math.hypot(dodgeX,dodgeY)>.35;
+  if(pveEnemyCombat.dashCooldown<=0&&threatClose){pveEnemyCombat.dashDir={x:mx,y:my};pveEnemyCombat.dashTime=.5;pveEnemyCombat.dashShield=.2;pveEnemyCombat.dashCooldown=1;}
+  if(pveEnemyCombat.dashTime>0){const nativeDash=(pveEnemyType==='wind'||pveEnemyType==='rain'?600:300)/.5;const dashSpeed=nativeDash*3;boss.x=Math.max(24,Math.min(W-24,boss.x+pveEnemyCombat.dashDir.x*dashSpeed*dt));boss.y=Math.max(42,Math.min(H-30,boss.y+pveEnemyCombat.dashDir.y*dashSpeed*dt));}
+  else{const enemySpeed=310*3;boss.x=Math.max(24,Math.min(W-24,boss.x+mx*enemySpeed*dt));boss.y=Math.max(42,Math.min(H-30,boss.y+my*enemySpeed*dt));}
+  updatePveEnemyNative(dt);
+ }
+ function playerFire(){
+ if(activeCharacter()==='rain'){const a=Math.atan2(boss.y-player.y,boss.x-player.x);playerDaggers.push({x:player.x,y:player.y,angle:a,speed:680,trackLeft:1e9,r:8,damage:playerDamage(20),color:'#bfffe4',kind:'rain-basic',dead:false,absolute:true});return;}
+ const dx=mouse.x-player.x,dy=mouse.y-player.y,len=Math.hypot(dx,dy)||1;
+ const vx=dx/len*560,vy=dy/len*560;
+ shots.push({x:player.x,y:player.y,vx,vy,r:2.5,damage:playerDamage(activeCharacter()==='wind'?8:5)});
+}
+function finishBattle(){
+ if(player.hp<=0||boss.hp<=0){
+  running=false;
+  if(boss.hp<=0&&player.hp>0)awardVictory();
+  $('end').classList.remove('hidden');
+  $('endtitle').textContent=pveMode?'PVE 试炼结束':player.hp<=0?'灵核黯淡':currentBoss==='kill'?'戮灭·撒豆成兵已被击破':currentBoss==='flame'?'炎爆已被击破':'空碎已被击破';
+  $('enddesc').textContent=pveMode?(boss.hp<=0&&player.hp>0?'击败对手！获得奖励：★ 100。':'本次试炼失败，再调整走位与技能时机。'):player.hp<=0?'再调整走位，避开弹幕。':currentBoss==='kill'?'BOSS3 · 戮灭·撒豆成兵 已被击败。奖励：★ 1500。':currentBoss==='flame'?'BOSS2 · 炎爆 已被击败。奖励：★ 500。':'BOSS1 · 空碎 已被击败。奖励：★ 200。'+'今日BOSS强化 '+dailyProgress.wins+' 层。最终得分：'+score.toString().padStart(6,'0');
+  return true;
+ }
+ return false;
+}
+function update(dt){
+ syncDaily();if(rainQState&&rainQState.phase==='intro'){rainQState.elapsed+=dt;if(rainQState.elapsed>=1.5)releaseRainProjectiles();}t+=dt;player.inv=Math.max(0,player.inv-dt);playerStun=Math.max(0,playerStun-dt);const worldFrozen=windFreezeTime>0;if(!worldFrozen){eCooldown=Math.max(0,eCooldown-dt);dashCooldown=Math.max(0,dashCooldown-dt);bossFreeze=Math.max(0,bossFreeze-dt);}if(activeCharacter()==='rain'&&rainArmor>0){rainArmorRegen-=dt;if(rainArmorRegen<=0){player.hp=Math.min(100,player.hp+2);rainArmorRegen+=1;}}dashTime=Math.max(0,dashTime-dt);dashShield=Math.max(0,dashShield-dt);
+ // Boss keeps its established model and horizontal patrol; vertical tremor is ~10x stronger.
+ if(!(pveMode&&currentBoss==='pve')){boss.x=270+Math.sin(t*.72)*165;boss.y=215+Math.sin(t*.85)*42+Math.sin(t*1.45)*16;}
+ let dx=(keys.ArrowRight||keys.KeyD?1:0)-(keys.ArrowLeft||keys.KeyA?1:0),dy=(keys.ArrowDown||keys.KeyS?1:0)-(keys.ArrowUp||keys.KeyW?1:0),len=Math.hypot(dx,dy);if(pveMode&&mouse.moveDown&&len===0){dx=mouse.x-player.x;dy=mouse.y-player.y;len=Math.hypot(dx,dy);if(len<8){dx=dy=len=0;}}if(currentBoss==='kill'&&(killDisorder>0||killMinionDisorder>0)&&playerStun<=0&&dashTime<=0){killRandomTimer-=dt;if(killRandomTimer<=0){killRandomDir={x:Math.random()*2-1,y:Math.random()*2-1};const q=Math.hypot(killRandomDir.x,killRandomDir.y)||1;killRandomDir.x/=q;killRandomDir.y/=q;killRandomTimer=.22;}dx=killRandomDir.x;dy=killRandomDir.y;len=1;}
+ if(len>0){lastMoveDir={x:dx/len,y:dy/len};}
+ if(dashTime>0&&(playerStun<=0||currentBoss==='kill')){const dashSpeed=(activeCharacter()==='wind'||activeCharacter()==='rain'?600:300)/.5;player.x=Math.max(25,Math.min(W-25,player.x+dashDir.x*dashSpeed*dt));player.y=Math.max(pveMode?42:160,Math.min(H-(pveMode?32:55),player.y+dashDir.y*dashSpeed*dt));}
+ else if(playerStun<=0&&len>0){player.x=Math.max(25,Math.min(W-25,player.x+dx/len*310*dt));player.y=Math.max(pveMode?42:160,Math.min(H-(pveMode?32:55),player.y+dy/len*310*dt));}
+  if(currentBoss==='kill'&&killChaos>0&&Math.hypot(player.x-boss.x,player.y-boss.y)<boss.r+player.r&&player.inv<=0&&dashShield<=0){hurtPlayer(20);player.inv=.65;burst(player.x,player.y,'#ff6b91',12);}
+ // 寂灭·风 Q：十秒万物凝滞。世界时间、BOSS与敌方弹幕冻结；玩家仍可移动、普攻，黑龙仍可命中；玩家E/冲刺及BOSS技能冷却全部暂停计时。
+ if(windFreezeTime>0){
+  t-=dt;
+  shot-=dt;if(mouse.down&&shot<=0&&playerStun<=0){playerFire();shot=activeCharacter()==='rain'?.05:.07}
+  for(let s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;if(Math.hypot(s.x-boss.x,s.y-boss.y)<boss.r+5){damageBoss(s.damage||5,true);score+=10;burst(s.x,s.y,'#8de7e0',2);s.dead=true}}
+  shots=shots.filter(s=>s.y>-30&&s.y<H+30&&s.x>-30&&s.x<W+30&&!s.dead);
+  if(playerStun<=0)updatePlayerDaggers(dt);
+  if(currentBoss!=='flame'&&windBurnTime>0){windBurnTime-=dt;windBurnTick-=dt;if(windBurnTick<=0&&windBurnTime>=0){damageBoss(playerDamage(3000),false);windBurnTick+=1;}}
+  // Keep the freeze active for the entire frame, including the final partial frame,
+  // so player hits during stasis never generate Q charge.
+  windFreezeTime=Math.max(0,windFreezeTime-dt);
+  // 冻结期间BOSS仍可被玩家击败；死亡判定必须在冻结分支提前返回之前执行。
+  if(finishBattle()){updateHud();return;}
+  updateHud();return;
+ }
+ shot-=dt;if(mouse.down&&shot<=0&&playerStun<=0){playerFire();shot=activeCharacter()==='rain'?.05:.07}
+ updateBossSkills(dt);
+ if(breakSpace.active){
+  breakSpace.time-=dt;breakSpace.warning-=dt;
+  if(breakSpace.warning<=0&&!breakSpace.fired)fireBreakSpace();
+  if(breakSpace.time<=0){breakSpace.active=false;breakSpace.anchors=[];}
+ }
+ // Player bullets keep reducing the visible HP during the phase-3 stasis.
+ for(let s of shots){s.x+=s.vx*dt;s.y+=s.vy*dt;if(Math.hypot(s.x-boss.x,s.y-boss.y)<boss.r+5){damageBoss(s.damage||5,true);score+=10;burst(s.x,s.y,'#8de7e0',2);s.dead=true}}
+ shots=shots.filter(s=>s.y>-30&&s.y<H+30&&s.x>-30&&s.x<W+30&&!s.dead);
+ if(playerStun<=0)updatePlayerDaggers(dt);
+ // Homing missiles steer only for a fixed travel distance, then preserve their last heading.
+ for(let m of missiles){
+  if(m.trackLeft>0){const target=Math.atan2(player.y-m.y,player.x-m.x);let delta=Math.atan2(Math.sin(target-m.angle),Math.cos(target-m.angle));const turnRate=pveMode?4.8:2.4;m.angle+=Math.max(-turnRate*dt,Math.min(turnRate*dt,delta));m.trackLeft=Math.max(0,m.trackLeft-m.speed*dt);}
+  m.x+=Math.cos(m.angle)*m.speed*dt;m.y+=Math.sin(m.angle)*m.speed*dt;
+  if(Math.hypot(m.x-player.x,m.y-player.y)<m.r+player.r&&player.inv<=0&&dashShield<=0){hurtPlayer(m.damage??bossAttackDamage(16));player.inv=.65;burst(player.x,player.y,'#ffb45e',15);m.dead=true;}
+  if(m.x<-30||m.x>W+30||m.y<-30||m.y>H+30)m.dead=true;
+ }
+ missiles=missiles.filter(m=>!m.dead);
+ // Boss bullets and airstrike explosions.
+ for(let b of bullets){b.x+=b.vx*dt;b.y+=b.vy*dt;if(Math.hypot(b.x-player.x,b.y-player.y)<b.r+player.r*.72&&player.inv<=0&&dashShield<=0){hurtPlayer(b.damage??bossAttackDamage(12));player.inv=.65;shake=8;burst(player.x,player.y,'#79d9ff',12)}}
+ bullets=bullets.filter(b=>b.y>-50&&b.y<H+50&&b.x>-50&&b.x<W+50);
+ for(let e of groundEffects){e.time-=dt;if(e.time<=0&&!e.exploded){e.exploded=true;burst(e.x,e.y,'#ffd45c',42);burst(e.x,e.y,'#fff0a8',22);if(Math.hypot(player.x-e.x,player.y-e.y)<e.r+player.r&&player.inv<=0&&dashShield<=0){if(e.type==='kill-thunder'){hurtPlayer(e.damage??80);player.inv=.5;playerStun=.35;}else{hurtPlayer(e.damage??bossAttackDamage(30));player.inv=.8;shake=14;}}}}
+ groundEffects=groundEffects.filter(e=>e.time>0||!e.exploded);
+ // Elemental status effects continue independently of the boss skill cooldown freeze.
+ if(currentBoss==='flame'){burnTime=0;burnTick=0;}
+ if(currentBoss!=='flame'&&windBurnTime>0){windBurnTime-=dt;windBurnTick-=dt;if(windBurnTick<=0&&windBurnTime>=0){damageBoss(playerDamage(3000),false);windBurnTick+=1;}}
+ if(burnTime>0){burnTime-=dt;burnTick-=dt;if(burnTick<=0&&burnTime>=0){damageBoss(20,false);burnTick+=1;}}
+ if(rainNightTime>0){rainNightTime=Math.max(0,rainNightTime-dt);rainNightTick-=dt;if(rainNightTick<=0&&rainNightTime>0){damageBoss(200,false,true,true);rainNightTick+=1;}}
+ if(earthShield>0){earthShield-=dt;if(earthShield<=0){earthShield=0;const stored=earthStored;earthStored=0;if(stored>0)damageBoss(stored*10,false,true);}}
+ // Phase-3 passive: bar can fall while damage immunity is active. Restore the snapshot after 10s,
+ // unless the visible HP crosses 30%, which immediately enters phase 4 and cancels this skill.
+ if(passive.active){
+  passive.time-=dt;
+  if(boss.hp<=boss.max*.30){enterBossPhase();passive.active=false;passive.time=0;}
+  else if(passive.time<=0){boss.hp=passive.snapshot;passive.active=false;player.x=passive.playerSnapshot.x;player.y=passive.playerSnapshot.y;burst(boss.x,boss.y,'#a8f4ff',24);spawnMissileVolley(10);}
+ }
+ if(blackhole){blackhole.time-=dt;if(blackhole.time<=0)blackhole=null;}
+ for(let p of particles){p.x+=p.vx*dt;p.y+=p.vy*dt;p.life-=dt;p.vx*=.97;p.vy*=.97}particles=particles.filter(p=>p.life>0);
+ if(currentBoss!=='flame')enterBossPhase();
+ if(finishBattle()) {updateHud();return;}
+ updateHud();
+}
+function updateHud(){const ch=activeCharacter();$('stage').textContent=(pveMode?'PVE / WIN +100 ★':currentBoss==='kill'?'BOSS 03 / 戮灭·撒豆成兵':currentBoss==='flame'?'BOSS 02 / FLAME BURST':'STAGE 01 / BOSS')+' · '+(ch==='rain'?'万象转生·唤雨':ch==='wind'?'寂灭·风':'五行');$('hptext').textContent=Math.max(0,Math.ceil(player?.hp||100))+'%'+(ch==='rain'&&rainArmor>0?' +'+Math.ceil(rainArmor)+'护甲':'');$('hpfill').style.width=Math.max(0,player?.hp||100)+'%';$('bosstext').textContent=Math.max(0,Math.ceil(boss?.hp/boss?.max*100||100))+'%';$('bossfill').style.width=Math.max(0,boss?.hp/boss?.max*100||100)+'%';$('score').textContent='SCORE '+score.toString().padStart(6,'0');$('qtext').textContent=Math.floor(qCharge)+'%';$('qfill').style.width=qCharge+'%';const eName=ch==='rain'?'雨幕':ch==='wind'?'风压':'飞刀',qName=ch==='rain'?'唤雨':ch==='wind'?'呼风':'五行';$('ekey').textContent=ch==='rain'&&rainArmor>0?'E · 雨幕 '+Math.ceil(rainArmor)+'护甲':eCooldown>0?'E · '+eName+' '+eCooldown.toFixed(1)+'s':'E · '+eName+' READY';$('qkey').textContent=qCharge>=100?'Q · '+qName+' READY':'Q · '+Math.floor(qCharge)+'%';$('ekey').classList.toggle('ready',eCooldown<=0&&(ch!=='rain'||rainArmor<=0));$('qkey').classList.toggle('ready',qCharge>=100)}
+function drawWindDragon(x,y,a,index,scale=1){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.scale(scale,scale);const col=index?'#75859d':'#111923';ctx.shadowColor=index?'#a8c5e8':'#8ca6c8';ctx.shadowBlur=13;ctx.fillStyle=col;ctx.strokeStyle=index?'#a9bad0':'#65758e';ctx.lineWidth=1.2;ctx.beginPath();ctx.moveTo(11,0);ctx.quadraticCurveTo(2,-8,-8,-4);ctx.lineTo(-13,0);ctx.lineTo(-7,5);ctx.quadraticCurveTo(2,8,11,0);ctx.fill();ctx.stroke();ctx.beginPath();ctx.moveTo(-3,-3);ctx.lineTo(-10,-12);ctx.lineTo(1,-7);ctx.closePath();ctx.fill();ctx.beginPath();ctx.moveTo(2,3);ctx.lineTo(-6,12);ctx.lineTo(7,7);ctx.closePath();ctx.fill();ctx.fillStyle='#d7e7ff';ctx.fillRect(6,-2,2,2);ctx.restore();}
+function drawRainDrop(x,y,size,color,angle=0){ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(size/12,size/18);ctx.beginPath();ctx.moveTo(0,-10);ctx.bezierCurveTo(8,-1,10,5,0,10);ctx.bezierCurveTo(-10,5,-8,-1,0,-10);ctx.fillStyle=color;ctx.shadowColor=color;ctx.shadowBlur=12;ctx.fill();ctx.strokeStyle=color==='#151d1d'?'#b8ffe3':'#ffffff';ctx.lineWidth=1.2;ctx.stroke();ctx.restore();}
+function draw(){
+ ctx.clearRect(0,0,W,H);ctx.save();if(shake>0){ctx.translate((Math.random()-.5)*shake,(Math.random()-.5)*shake);shake*=.82}
+ // Rain-night domain: dark blue storm tint and animated rain.
+ const rainNightDisplay=Math.max(rainNightTime,pveMode?pveEnemyCombat.rainNightTime:0);if(rainNightDisplay>0){ctx.fillStyle='rgba(3,18,31,.68)';ctx.fillRect(0,0,W,H);for(let i=0;i<90;i++){const x=(i*71+t*55)%W,y=(i*137+t*330)%H;ctx.strokeStyle='rgba(142,225,230,.35)';ctx.lineWidth=1.3;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y+18);ctx.stroke();}ctx.fillStyle='#c5fff0';ctx.font='bold 13px sans-serif';ctx.textAlign='center';ctx.fillText('万象雨夜 · '+Math.ceil(rainNightDisplay)+'s',W/2,132);}
+ // subtle starfield and arena guides
+ for(let i=0;i<70;i++){let x=(i*97)%W,y=(i*173+t*13)%H;ctx.fillStyle=`rgba(150,180,230,${.18+((i%4)*.08)})`;ctx.fillRect(x,y,2,2)}
+ ctx.strokeStyle='#263452';ctx.lineWidth=1;ctx.strokeRect(14,145,512,790);
+ ctx.strokeStyle='#26345255';for(let y=250;y<900;y+=130){ctx.beginPath();ctx.moveTo(15,y);ctx.lineTo(525,y);ctx.stroke()}
+ if(pveMode&&currentBoss==='pve'){
+  for(const q of pveEnemyCombat.shots){ctx.fillStyle='#8df6e8';ctx.shadowColor='#8df6e8';ctx.shadowBlur=12;ctx.fillRect(q.x-1,q.y-7,2,10);ctx.shadowBlur=0;}
+  for(const q of pveEnemyCombat.daggers){if(q.kind==='rain-basic'||q.kind==='rain-small'||q.kind==='rain-ultimate'){ctx.save();ctx.globalAlpha=q.kind==='rain-ultimate'?.98:.9;ctx.strokeStyle=q.kind==='rain-ultimate'?'#aaffdb':'#bffff0';ctx.lineWidth=q.kind==='rain-ultimate'?3:2;ctx.shadowColor='#8dffcf';ctx.shadowBlur=q.kind==='rain-ultimate'?24:14;ctx.beginPath();ctx.moveTo(q.x-Math.cos(q.angle)*30,q.y-Math.sin(q.angle)*30);ctx.lineTo(q.x,q.y);ctx.stroke();drawRainDrop(q.x,q.y,q.kind==='rain-ultimate'?17:12,q.color,q.angle+Math.PI/2);ctx.restore();}else if(q.dragon!==undefined){ctx.save();drawWindDragon(q.x,q.y,q.angle,q.dragon,3.5);ctx.restore();ctx.save();ctx.globalAlpha=.32;ctx.strokeStyle=q.dragon?'#9aabc5':'#e0edff';ctx.lineWidth=5;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=20;ctx.beginPath();ctx.moveTo(q.x-Math.cos(q.angle)*42,q.y-Math.sin(q.angle)*42);ctx.lineTo(q.x-Math.cos(q.angle)*12,q.y-Math.sin(q.angle)*12);ctx.stroke();ctx.restore();}else{ctx.save();ctx.translate(q.x,q.y);ctx.rotate(q.angle);ctx.shadowColor=q.color||'#ff426d';ctx.shadowBlur=18;ctx.fillStyle=q.color||'#ff6484';ctx.beginPath();ctx.moveTo(13,0);ctx.lineTo(-8,-5);ctx.lineTo(-4,0);ctx.lineTo(-8,5);ctx.closePath();ctx.fill();ctx.restore();}}
+ }
+ drawBoss();if(currentBoss==='kill'){for(const m of killMinions){ctx.save();ctx.globalAlpha=.82;ctx.shadowColor='#ff6d9b';ctx.shadowBlur=14;ctx.fillStyle='#a52b59';ctx.beginPath();ctx.arc(m.x,m.y,14,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#ffd2e0';ctx.stroke();ctx.restore();}if(killInvulnerable>0){ctx.fillStyle='rgba(255,60,115,.13)';ctx.fillRect(0,0,W,H);ctx.textAlign='center';ctx.fillStyle='#ffc5d6';ctx.font='bold 18px sans-serif';ctx.fillText('戮灭 · 无伤反击 '+killInvulnerable.toFixed(1)+'s',W/2,190);}}
+ if(windFreezeTime>0){ctx.save();ctx.textAlign='center';ctx.font='900 16px Microsoft YaHei,sans-serif';ctx.fillStyle='#d9e9ff';ctx.shadowColor='#9fcaff';ctx.shadowBlur=20;ctx.fillText('寂灭·风　万物凝滞 '+windFreezeTime.toFixed(1)+'s',W/2,178);ctx.restore();}
+ if(breakSpace.active){
+  for(const a of breakSpace.anchors){
+   const pulse=1+Math.sin(t*15+a.phase)*.12;
+   ctx.save();ctx.translate(a.x,a.y);ctx.globalAlpha=breakSpace.fired ? .45 : .85;
+   ctx.strokeStyle=breakSpace.fired ? '#c1a8ff' : '#ffdf76';ctx.lineWidth=2.5;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=18;
+   ctx.beginPath();ctx.arc(0,0,(breakSpace.fired?12:22)*pulse,0,Math.PI*2);ctx.stroke();
+   ctx.beginPath();ctx.moveTo(-9,0);ctx.lineTo(9,0);ctx.moveTo(0,-9);ctx.lineTo(0,9);ctx.stroke();ctx.restore();
+  }
+  ctx.save();ctx.textAlign='center';ctx.font='bold 14px sans-serif';ctx.fillStyle='#d9ccff';ctx.shadowColor='#9d83ff';ctx.shadowBlur=16;ctx.fillText(breakSpace.fired?'破空 · 弹幕封锁':'破空 · 锚点锁定',W/2,165);ctx.restore();
+ }
+ if(laserWarning){ctx.save();ctx.beginPath();ctx.moveTo(laserWarning.x1,laserWarning.y1);ctx.lineTo(laserWarning.x2,laserWarning.y2);ctx.strokeStyle='#ffb34f';ctx.lineWidth=3;ctx.shadowColor='#ff6a2b';ctx.shadowBlur=18;ctx.setLineDash([9,7]);ctx.stroke();ctx.setLineDash([]);ctx.restore();}
+ for(let b of bullets){ctx.beginPath();ctx.arc(b.x,b.y,b.r+2,0,Math.PI*2);ctx.fillStyle=b.color+'33';ctx.fill();ctx.beginPath();ctx.arc(b.x,b.y,b.r,0,Math.PI*2);ctx.fillStyle=b.color;ctx.fill();ctx.strokeStyle='#fff9';ctx.lineWidth=1;ctx.stroke()}
+ if(pveMode&&pveEnemyCombat.windCallState){ctx.save();ctx.textAlign='center';ctx.font='900 58px Microsoft YaHei,sans-serif';ctx.fillStyle='#b7cde8';ctx.shadowColor='#8db6ef';ctx.shadowBlur=28;ctx.fillText('呼风',boss.x,boss.y-92);ctx.restore();}
+ if(windCallState){ctx.save();ctx.textAlign='center';ctx.font='900 58px Microsoft YaHei,sans-serif';ctx.fillStyle='#b7cde8';ctx.shadowColor='#8db6ef';ctx.shadowBlur=28;ctx.fillText('呼风',boss.x,boss.y-92);ctx.restore();windCallState.time-=1/60;if(windCallState.time<=0)windCallState=null;}
+ if(ultimateState){const k=Math.max(0,ultimateState.time/ultimateState.duration),size=Math.max(0,Math.min(W,H)*.82*k);ctx.save();ctx.translate(W/2,H/2);ctx.rotate(-.12);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='900 '+Math.max(1,size)+'px sans-serif';ctx.fillStyle='rgba(255,111,45,.88)';ctx.shadowColor='#ff3c16';ctx.shadowBlur=35;ctx.fillText('斩',0,0);ctx.restore();ctx.save();ctx.fillStyle='#ff9b48';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.fillText('爆炎·斩　BOSS攻击力 +500%',W/2,190);ctx.restore();}
+ if(blackhole){ctx.save();const a=Math.min(1,blackhole.time/.9);const g=ctx.createRadialGradient(blackhole.x,blackhole.y,4,blackhole.x,blackhole.y,blackhole.r);g.addColorStop(0,'#000');g.addColorStop(.55,'#090510');g.addColorStop(1,'rgba(85,35,120,0)');ctx.globalAlpha=a;ctx.fillStyle=g;ctx.beginPath();ctx.arc(blackhole.x,blackhole.y,blackhole.r,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#8c54b8';ctx.lineWidth=4;ctx.stroke();ctx.restore();}
+ if(playerStun>0){ctx.save();ctx.textAlign='center';ctx.fillStyle='#ffcf8b';ctx.font='bold 12px sans-serif';ctx.fillText('被定身 '+playerStun.toFixed(1)+'s',player.x,player.y-28);ctx.restore();}
+ for(let e of groundEffects){
+  const progress=1-e.time/e.max,ring= e.r*(.28+.72*progress);
+  ctx.save();ctx.globalAlpha=.5+.35*Math.sin(t*18);ctx.beginPath();ctx.arc(e.x,e.y,ring,0,Math.PI*2);ctx.strokeStyle='#ffd34e';ctx.lineWidth=3;ctx.shadowColor='#ffcf4b';ctx.shadowBlur=18;ctx.stroke();ctx.beginPath();ctx.arc(e.x,e.y,e.r,0,Math.PI*2);ctx.strokeStyle='rgba(255,211,78,.28)';ctx.lineWidth=1;ctx.stroke();ctx.restore();
+ }
+ for(let d of playerDaggers){if(d.kind==='rain-basic'||d.kind==='rain-small'||d.kind==='rain-ultimate'){ctx.save();ctx.globalAlpha=d.kind==='rain-ultimate'?.98:.9;ctx.strokeStyle=d.kind==='rain-ultimate'?'#aaffdb':'#bffff0';ctx.lineWidth=d.kind==='rain-ultimate'?3:2;ctx.shadowColor='#8dffcf';ctx.shadowBlur=d.kind==='rain-ultimate'?24:14;ctx.beginPath();ctx.moveTo(d.x-Math.cos(d.angle)*30,d.y-Math.sin(d.angle)*30);ctx.lineTo(d.x,d.y);ctx.stroke();drawRainDrop(d.x,d.y,d.kind==='rain-ultimate'?17:12,d.color,d.angle+Math.PI/2);ctx.restore();}else if(d.dragon!==undefined){ctx.save();ctx.globalAlpha=.96;drawWindDragon(d.x,d.y,d.angle,d.dragon,3.5);ctx.restore();ctx.save();ctx.globalAlpha=.32;ctx.strokeStyle=d.dragon?'#9aabc5':'#e0edff';ctx.lineWidth=5;ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=20;ctx.beginPath();ctx.moveTo(d.x-Math.cos(d.angle)*42,d.y-Math.sin(d.angle)*42);ctx.lineTo(d.x-Math.cos(d.angle)*12,d.y-Math.sin(d.angle)*12);ctx.stroke();ctx.restore();}else{ctx.save();ctx.translate(d.x,d.y);ctx.rotate(d.angle);ctx.shadowColor=d.color;ctx.shadowBlur=16;ctx.fillStyle=d.color;ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-7,-4);ctx.lineTo(-3,0);ctx.lineTo(-7,4);ctx.closePath();ctx.fill();ctx.restore();}}
+ for(let m of missiles){ctx.save();ctx.translate(m.x,m.y);ctx.rotate(m.angle);ctx.shadowColor='#ff9f45';ctx.shadowBlur=14;ctx.fillStyle='#ffb45e';ctx.beginPath();ctx.moveTo(12,0);ctx.lineTo(-7,-5);ctx.lineTo(-4,0);ctx.lineTo(-7,5);ctx.closePath();ctx.fill();ctx.restore();}
+ if(bossFreeze>0||burnTime>0||earthShield>0){ctx.save();ctx.textAlign='center';ctx.font='bold 10px sans-serif';ctx.fillStyle=earthShield>0?'#d8bd98':bossFreeze>0?'#ffe28a':'#ff9a59';ctx.fillText(earthShield>0?'土之护体 '+earthShield.toFixed(1)+'s':bossFreeze>0?'金之禁锢 '+bossFreeze.toFixed(1)+'s':'燃烧 '+burnTime.toFixed(1)+'s',boss.x,boss.y+88);ctx.restore();}
+ if(passive.active){ctx.save();ctx.fillStyle='#d7b5ff';ctx.font='bold 12px sans-serif';ctx.textAlign='center';ctx.shadowColor='#b87cff';ctx.shadowBlur=14;ctx.fillText('伤害回溯 '+Math.ceil(passive.time)+'s',boss.x,boss.y+82);ctx.restore();}
+ for(let s of shots){ctx.fillStyle='#8df6e8';ctx.shadowColor='#8df6e8';ctx.shadowBlur=12;ctx.fillRect(s.x-1,s.y-7,2,10);ctx.shadowBlur=0}
+ for(let p of particles){ctx.globalAlpha=Math.max(0,p.life);ctx.fillStyle=p.color;ctx.fillRect(p.x,p.y,3,3)}ctx.globalAlpha=1;
+ if(player){ctx.save();ctx.globalAlpha=(player.inv>0||dashShield>0)?.72:1;ctx.beginPath();ctx.arc(player.x,player.y,player.r+6,0,Math.PI*2);ctx.strokeStyle='#7ce8e0';ctx.globalAlpha*=.32;ctx.lineWidth=2;ctx.stroke();ctx.globalAlpha=(player.inv>0||dashShield>0)?.72:1;drawPlayableCharacterVisual(player.x,player.y,activeCharacter(),player.r,false,rainArmor);ctx.restore();}
+ if(pveMode&&pveEnemyCombat.rainQState&&pveEnemyCombat.rainQState.phase==='intro'){const elapsed=pveEnemyCombat.rainQState.elapsed||0,idx=Math.min(2,Math.floor(elapsed/.5)),local=elapsed-idx*.5,chars=['唤','雨','！'];ctx.fillStyle='rgba(0,0,0,.88)';ctx.fillRect(0,0,W,H);const progress=Math.min(1,local/.46),ease=progress*progress*(3-2*progress),from=[[-220,H/2],[W+220,H/2],[W/2,-240]][idx],x=from[0]+(W/2-from[0])*ease,y=from[1]+(H/2-from[1])*ease,size=80+ease*900;ctx.save();ctx.translate(x,y);ctx.rotate(idx===0?-.12:idx===1?.08:0);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+size+'px STXingkai,华文行楷,KaiTi,serif';ctx.fillStyle='#f3fff9';ctx.strokeStyle='#baffdc';ctx.lineWidth=2;ctx.shadowColor='#a4ffdc';ctx.shadowBlur=34;ctx.strokeText(chars[idx],0,0);ctx.fillText(chars[idx],0,0);ctx.restore();}
+ if(rainQState&&rainQState.phase==='intro'){const elapsed=rainQState.elapsed,idx=Math.min(2,Math.floor(elapsed/.5)),local=elapsed-idx*.5,chars=['唤','雨','！'];ctx.fillStyle='#000';ctx.fillRect(0,0,W,H);if(idx>0&&local<.42){ctx.save();ctx.translate(W/2,H/2);ctx.globalAlpha=1-local/.42;ctx.font='bold 480px STXingkai,华文行楷,KaiTi,serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle='#e9fff5';ctx.fillText(chars[idx-1],0,0);ctx.strokeStyle='#caffeb';ctx.lineWidth=3;for(let k=0;k<12;k++){const a=k*Math.PI/6;ctx.beginPath();ctx.moveTo(Math.cos(a)*70,Math.sin(a)*70);ctx.lineTo(Math.cos(a)*310,Math.sin(a)*310);ctx.stroke();ctx.beginPath();ctx.moveTo(Math.cos(a)*90,Math.sin(a)*90);ctx.lineTo(Math.cos(a+.18)*250,Math.sin(a+.18)*250);ctx.lineTo(Math.cos(a-.12)*210,Math.sin(a-.12)*210);ctx.closePath();ctx.fillStyle='rgba(225,255,243,.7)';ctx.fill();}ctx.restore();}const progress=Math.min(1,local/.46),ease=progress*progress*(3-2*progress),from=[[-220,H/2],[W+220,H/2],[W/2,-240]][idx],toX=W/2,toY=H/2,x=from[0]+(toX-from[0])*ease,y=from[1]+(toY-from[1])*ease,size=80+ease*900;ctx.save();ctx.translate(x,y);ctx.rotate(idx===0?-.12:idx===1?.08:0);ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='bold '+size+'px STXingkai,华文行楷,KaiTi,serif';ctx.fillStyle='#f3fff9';ctx.strokeStyle='#baffdc';ctx.lineWidth=2;ctx.shadowColor='#a4ffdc';ctx.shadowBlur=34;ctx.strokeText(chars[idx],0,0);ctx.fillText(chars[idx],0,0);ctx.restore();}
+ else 
+ ctx.restore();
+}
+function enforceProjectileCap(){const limit=2000;while(bullets.length+missiles.length>limit){if(bullets.length>=missiles.length&&bullets.length)bullets.shift();else if(missiles.length)missiles.shift();else break;}}
+function loop(now){let dt=Math.min(.033,(now-last)/1000||0);last=now;syncDaily();if(running)update(dt);enforceProjectileCap();draw();requestAnimationFrame(loop)}
+function pointerToGame(clientX,clientY){
+ const rect=c.getBoundingClientRect(),scale=Math.min(rect.width/W,rect.height/H);
+ const drawW=W*scale,drawH=H*scale,offX=(rect.width-drawW)/2,offY=(rect.height-drawH)/2;
+ mouse.x=Math.max(0,Math.min(W,(clientX-rect.left-offX)/scale));
+ mouse.y=Math.max(0,Math.min(H,(clientY-rect.top-offY)/scale));
+}
+c.addEventListener('mousemove',e=>pointerToGame(e.clientX,e.clientY));
+c.addEventListener('mousedown',e=>{if(e.button===0){mouse.down=true;}if(e.button===2&&pveMode){mouse.moveDown=true;} });
+window.addEventListener('mouseup',e=>{if(e.button===0)mouse.down=false;if(e.button===2)mouse.moveDown=false;});
+window.addEventListener('blur',()=>{mouse.down=false;mouse.moveDown=false;});
+c.addEventListener('contextmenu',e=>e.preventDefault());
+c.addEventListener('touchmove',e=>{
+ const touch=e.touches[0];if(!touch)return;
+ pointerToGame(touch.clientX,touch.clientY);
+},{passive:true});
+window.addEventListener('keydown',e=>{if(e.code==='Escape'&&!e.repeat){e.preventDefault();if(pauseLayer.classList.contains('show'))resumeBattle();else if(running)pauseBattle('manual');return;}if(['ArrowUp','ArrowDown','ArrowLeft','ArrowRight','Space'].includes(e.code))e.preventDefault();if(!e.repeat&&running&&playerStun<=0&&e.code==='KeyE')castE();if(!e.repeat&&running&&playerStun<=0&&e.code==='KeyQ')castQ();if(e.code==='Space'&&!e.repeat&&running&&(playerStun<=0||currentBoss==='kill')&&dashTime<=0&&dashShield<=0&&dashCooldown<=0){dashDir={...lastMoveDir};dashTime=.5;dashShield=.2;dashCooldown=1;burst(player.x,player.y,'#8df6ff',14);}keys[e.code]=true;});
+window.addEventListener('keyup',e=>keys[e.code]=false);
+// PVE pointer controls: right-click-and-hold steers the player toward the cursor; left-click-and-hold fires.
+$('drawbtn').onclick=()=>openPanel('gachaPanel');$('eventbtn').onclick=()=>openPanel('activityPanel');$('pvebtn').onclick=()=>openPanel('pvePanel');$('claimLaunchGift').onclick=claimLaunchGift;$('characterBtn').onclick=()=>openPanel('characterPanel');$('shopBtn').onclick=()=>openPanel('shopPanel');document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>$(b.dataset.close).classList.remove('active'));$('singleDraw').onclick=()=>drawWind(true);$('windTenDraw').onclick=()=>drawWind(false);$('rainSingleDraw').onclick=()=>drawRain(true);$('rainTenDraw').onclick=()=>drawRain(false);$('sellFive').onclick=()=>sellCore('five');$('sellAllFive').onclick=()=>sellCore('five',true);$('sellWind').onclick=()=>sellCore('wind');$('sellAllWind').onclick=()=>sellCore('wind',true);$('sellRain').onclick=()=>sellCore('rain');$('sellAllRain').onclick=()=>sellCore('rain',true);
+$('startbtn').onclick=()=>{$('start').classList.add('hidden');$('bossSelect').classList.add('active')};
+$('backCover').onclick=()=>{$('bossSelect').classList.remove('active');$('start').classList.remove('hidden')};
+$('boss1').onclick=()=>{pveMode=false;$('bossSelect').classList.remove('active');$('end').classList.add('hidden');mouse.down=false;reset('kongsui');running=true;last=performance.now()};
+$('boss2').onclick=()=>{if(!boss2Unlocked){if(stars<1000){$('boss2state').textContent='星星不足';return;}stars-=1000;boss2Unlocked=true;saveDaily();updateResourceHud();updateBoss2Hud();}pveMode=false;$('bossSelect').classList.remove('active');$('end').classList.add('hidden');mouse.down=false;reset('flame');running=true;last=performance.now()};
+ $('boss3').onclick=()=>{if(!boss3Unlocked){const unlockCost=2000;if(Number(stars)<unlockCost){$('boss3state').textContent='星星不足（需要2000）';return;}stars=Math.max(0,Number(stars)-unlockCost);boss3Unlocked=true;saveDaily();updateResourceHud();updateBoss2Hud();}pveMode=false;$('bossSelect').classList.remove('active');$('end').classList.add('hidden');mouse.down=false;reset('kill');running=true;last=performance.now()};
+ $('startPVE').onclick=()=>{pveMode=true;mouse.moveDown=false;pvePlayerCharacter=$('pvePlayer').value;pveEnemyType=$('pveEnemy').value;const type=['kongsui','flame','kill'].includes(pveEnemyType)?pveEnemyType:'pve';$('pvePanel').classList.remove('active');$('bossSelect').classList.remove('active');$('start').classList.add('hidden');$('end').classList.add('hidden');pauseLayer.classList.remove('show');pointerPaused=false;focusPaused=false;mouse.down=false;for(const k in keys)keys[k]=false;reset(type);if(type==='pve'){boss.r=12;boss.max=boss.hp=(pveEnemyType==='wind'?50:100)*10;pveEnemyCombat.shot=0;}else{boss.max=boss.hp=(pveEnemyType==='kill'?1000000:pveEnemyType==='flame'?100000:50000)*10;}running=true;last=performance.now()};
+$('again').onclick=()=>{$('end').classList.add('hidden');reset(currentBoss);running=true;last=performance.now()};
+$('exitBattle').onclick=()=>{running=false;mouse.down=false;mouse.moveDown=false;pveMode=false;pauseLayer.classList.remove('show');pointerPaused=false;focusPaused=false;for(const k in keys)keys[k]=false;$('end').classList.add('hidden');$('bossSelect').classList.remove('active');document.querySelectorAll('.menu-overlay').forEach(x=>x.classList.remove('active'));$('start').classList.remove('hidden');};
+let pointerPaused=false,focusPaused=false;
+const wrap=$('wrap'),pauseLayer=$('autoPause');
+function pauseBattle(reason){if(!running)return;running=false;mouse.down=false;for(const k in keys)keys[k]=false;pauseLayer.classList.add('show');if(reason==='pointer')pointerPaused=true;else focusPaused=true;const label=pauseLayer.querySelector('span');if(label)label.textContent=reason==='manual'?'按下继续或再次按 Esc 恢复战斗':'鼠标离开游戏区域或窗口失焦，战斗将暂停';}
+function resumeBattle(){if(!pauseLayer.classList.contains('show'))return;pointerPaused=false;focusPaused=false;pauseLayer.classList.remove('show');if(!$('end').classList.contains('hidden'))return;running=true;last=performance.now();}
+$('continueBattle').addEventListener('click',resumeBattle);
+wrap.addEventListener('pointerleave',e=>{if(!pveMode&&e.pointerType==='mouse'&&running&&(!e.relatedTarget||!wrap.contains(e.relatedTarget)))pauseBattle('pointer')});
+window.addEventListener('blur',()=>{mouse.down=false;if(running&&!document.hasFocus())pauseBattle('focus')});
+window.addEventListener('pagehide',saveDaily);document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden'){saveDaily();if(running)pauseBattle('focus')}});
+syncDaily();saveDaily();updateResourceHud();updateGachaHud();updateBoss2Hud();updateLaunchGiftHud();syncCoverCharacter();reset();requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>
